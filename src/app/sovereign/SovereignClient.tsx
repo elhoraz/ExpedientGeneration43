@@ -19,6 +19,7 @@ import {
   formatDomisiliLabel,
   generateVerificationQrCanvas,
   loadArtworkImage,
+  requestDeviceGyroPermission,
 } from "./cardArtwork";
 import "./sovereign.css";
 
@@ -52,6 +53,7 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
   const [isLightMode, setIsLightMode] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [shareState, setShareState] = useState<"idle" | "sharing" | "shared">("idle");
   const [isExporting, setIsExporting] = useState(false);
   const [tilt, setTilt] = useState({ x: 0, y: 0, glareX: 50, glareY: 50 });
   const [isLoading, setIsLoading] = useState(true);
@@ -117,15 +119,38 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
     };
   }, [originUrl, user.id]);
 
-  // Close QR modal cleanly on Escape
+  // Desktop & accessibility keyboard shortcuts (Escape modal, F/Space flip, 1/2 format, T theme, Q QR)
   useEffect(() => {
-    if (!showQrModal) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowQrModal(false);
+      if (e.key === "Escape" && showQrModal) {
+        setShowQrModal(false);
+        return;
+      }
+      if (showQrModal) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      if (e.key === "f" || e.key === "F" || (e.key === " " && tag !== "BUTTON" && tag !== "A")) {
+        e.preventDefault();
+        setIsFlipped((prev) => !prev);
+      } else if (e.key === "1") {
+        setCardFormat("id");
+        setIsFlipped(false);
+      } else if (e.key === "2") {
+        setCardFormat("kta");
+        setIsFlipped(false);
+      } else if (e.key === "q" || e.key === "Q") {
+        setShowQrModal(true);
+      } else if (e.key === "t" || e.key === "T") {
+        const nextMode = !isLightMode;
+        setIsLightMode(nextMode);
+        executeThemeTransition(nextMode ? "light" : "dark");
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showQrModal]);
+  }, [showQrModal, isLightMode]);
 
   const handleToggleTheme = (e: React.MouseEvent) => {
     const nextMode = !isLightMode;
@@ -147,6 +172,7 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
 
   // Pointer & gyroscope tilt for Lite CSS 3D Mode
   const handlePointerDown = (e: React.PointerEvent) => {
+    void requestDeviceGyroPermission();
     isDraggingCard.current = true;
     dragStart.current = { x: e.clientX, y: e.clientY };
   };
@@ -197,6 +223,98 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
     return () => window.removeEventListener("deviceorientation", handleOrientation, true);
   }, [viewMode]);
 
+  const prepareCredentialPayload = useCallback(async () => {
+    const [fonts, crestImg, avatarImg, qrCanvas] = await Promise.all([
+      ensureCardFontsLoaded(700),
+      loadArtworkImage("/images/logo-utuh.webp"),
+      loadArtworkImage(fotoUrl),
+      generateVerificationQrCanvas(verificationUrl, 520),
+    ]);
+    const identity: CardIdentityData = {
+      nama: user.nama_lengkap,
+      panggilan: user.nama_panggilan || user.nama_lengkap,
+      nomorId,
+      domisili,
+      angkatanLabel: "Ke-43 · Expedient Generation",
+      berlakuLabel: "Seumur Hidup",
+      maskedCardNumber: `4300  2026  ••••  ${nomorId.replace("EXP-", "")}`,
+    };
+    const themeMode: CardThemeMode = isLightMode ? "light" : "dark";
+    return { fonts, identity, themeMode, assets: { crestImg, avatarImg, qrCanvas } };
+  }, [domisili, fotoUrl, isLightMode, nomorId, user, verificationUrl]);
+
+  // Native Share of active card PNG + online verification link (graceful clipboard fallback)
+  const handleShareCredential = useCallback(async () => {
+    if (shareState === "sharing") return;
+    setShareState("sharing");
+    try {
+      const { identity, themeMode, assets } = await prepareCredentialPayload();
+      const cardCanvas = document.createElement("canvas");
+      const isId = cardFormat === "id";
+      cardCanvas.width = 1024;
+      cardCanvas.height = isId ? 1624 : 640;
+      const cCtx = cardCanvas.getContext("2d")!;
+      if (isId) {
+        if (isFlipped) drawIdBackFace({ cCtx }, identity, themeMode, assets);
+        else drawIdFrontFace({ cCtx }, identity, themeMode, assets);
+      } else {
+        if (isFlipped) drawKtaBackFace({ cCtx }, identity, themeMode, assets);
+        else drawKtaFrontFace({ cCtx }, identity, themeMode, assets);
+      }
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        cardCanvas.toBlob((b) => resolve(b), "image/png")
+      );
+      const shareTitle = `Kartu Tanda Alumni Resmi · ${user.nama_lengkap}`;
+      const shareText = `${nomorId} · Angkatan ke-43 Pondok Modern Arrisalah (${verificationUrl})`;
+
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        if (blob && typeof File !== "undefined") {
+          const file = new File([blob], `kta-${nomorId}-${cardFormat}.png`, {
+            type: "image/png",
+          });
+          if (navigator.canShare?.({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: shareTitle,
+              text: shareText,
+            });
+            setShareState("shared");
+            setTimeout(() => setShareState("idle"), 2200);
+            return;
+          }
+        }
+        await navigator.share({ title: shareTitle, text: shareText, url: verificationUrl });
+        setShareState("shared");
+        setTimeout(() => setShareState("idle"), 2200);
+        return;
+      }
+
+      await navigator.clipboard?.writeText(verificationUrl);
+      if (navigator.vibrate) navigator.vibrate(25);
+      setShareState("shared");
+      setTimeout(() => setShareState("idle"), 2200);
+    } catch (err) {
+      if ((err as { name?: string })?.name !== "AbortError") {
+        try {
+          await navigator.clipboard?.writeText(verificationUrl);
+          setShareState("shared");
+          setTimeout(() => setShareState("idle"), 2200);
+          return;
+        } catch {}
+      }
+      setShareState("idle");
+    }
+  }, [
+    cardFormat,
+    isFlipped,
+    nomorId,
+    prepareCredentialPayload,
+    shareState,
+    user.nama_lengkap,
+    verificationUrl,
+  ]);
+
   // High-Resolution Credential Sheet Export (2400 x 1800)
   const handleExportPng = useCallback(async () => {
     if (isExporting) return;
@@ -208,7 +326,7 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
       compCanvas.width = 2400;
       compCanvas.height = 1800;
 
-      const themeMode: CardThemeMode = isLightMode ? "light" : "dark";
+      const { fonts, identity, themeMode, assets } = await prepareCredentialPayload();
       const bgGrad = ctx.createLinearGradient(0, 0, compCanvas.width, compCanvas.height);
       if (isLightMode) {
         bgGrad.addColorStop(0, "#faf8f3");
@@ -226,7 +344,6 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
       ctx.lineWidth = 3;
       ctx.strokeRect(56, 56, compCanvas.width - 112, compCanvas.height - 112);
 
-      const fonts = await ensureCardFontsLoaded(700);
       ctx.textAlign = "center";
       ctx.fillStyle = isLightMode ? "#18181b" : "#f5e19c";
       ctx.font = `700 62px ${fonts.serif}`;
@@ -239,23 +356,6 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
         1200,
         244
       );
-
-      const [crestImg, avatarImg, qrCanvas] = await Promise.all([
-        loadArtworkImage("/images/logo-utuh.webp"),
-        loadArtworkImage(fotoUrl),
-        generateVerificationQrCanvas(verificationUrl, 520),
-      ]);
-
-      const identity: CardIdentityData = {
-        nama: user.nama_lengkap,
-        panggilan: user.nama_panggilan || user.nama_lengkap,
-        nomorId,
-        domisili,
-        angkatanLabel: "Ke-43 · Expedient Generation",
-        berlakuLabel: "Seumur Hidup",
-        maskedCardNumber: `4300  2026  ••••  ${nomorId.replace("EXP-", "")}`,
-      };
-      const assets = { crestImg, avatarImg, qrCanvas };
 
       const renderSubCanvas = (
         w: number,
@@ -349,7 +449,7 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
     } finally {
       setIsExporting(false);
     }
-  }, [domisili, fotoUrl, isExporting, isLightMode, nomorId, user, verificationUrl]);
+  }, [isExporting, isLightMode, nomorId, prepareCredentialPayload, user.nama_lengkap, verificationUrl]);
 
   return (
     <div className={`sovereign-root ${isLightMode ? "is-light" : ""}`}>
@@ -387,6 +487,27 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
             >
               <i
                 className={isLightMode ? "fa-solid fa-moon" : "fa-solid fa-sun"}
+                aria-hidden="true"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleShareCredential}
+              id="btnShareCredential"
+              className="sovereign-icon-btn"
+              disabled={shareState === "sharing"}
+              title={shareState === "shared" ? "Tautan Verifikasi Tersalin" : "Bagikan Kartu & Tautan Verifikasi"}
+              aria-label="Bagikan Kartu & Tautan Verifikasi"
+            >
+              <i
+                className={
+                  shareState === "sharing"
+                    ? "fa-solid fa-spinner fa-spin"
+                    : shareState === "shared"
+                    ? "fa-solid fa-check"
+                    : "fa-solid fa-share-nodes"
+                }
                 aria-hidden="true"
               />
             </button>
@@ -503,7 +624,7 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
                   position: "absolute",
                   inset: 0,
                   pointerEvents: "none",
-                  background: `radial-gradient(circle 300px at ${tilt.glareX}% ${tilt.glareY}%, rgba(245, 225, 156, 0.2) 0%, rgba(212, 175, 55, 0.06) 36%, transparent 68%)`,
+                  background: `radial-gradient(circle 300px at ${tilt.glareX}% ${tilt.glareY}%, rgba(245, 225, 156, 0.22) 0%, rgba(212, 175, 55, 0.06) 36%, transparent 68%), linear-gradient(${105 + tilt.x * 1.8}deg, transparent 22%, rgba(255, 240, 178, 0.06) 44%, rgba(120, 210, 255, 0.045) 50%, rgba(245, 180, 255, 0.04) 56%, transparent 76%)`,
                 }}
               />
 
@@ -792,11 +913,14 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
             >
               <div
                 style={{
-                  width: "100%",
+                  width: "calc(100% - 24px)",
+                  marginInline: "auto",
                   height: cardFormat === "id" ? 38 : 30,
                   marginTop: cardFormat === "id" ? 22 : 14,
+                  borderRadius: 6,
                   background: "#020408",
-                  borderBlock: "1px solid rgba(212, 175, 55, 0.18)",
+                  borderBlock: "1.5px solid rgba(212, 175, 55, 0.44)",
+                  boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.9)",
                 }}
               />
 
@@ -1082,6 +1206,28 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <button
+                type="button"
+                onClick={handleShareCredential}
+                disabled={shareState === "sharing"}
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: "var(--sov-text)",
+                  background: "rgba(212, 175, 55, 0.14)",
+                  padding: "9px 12px",
+                  borderRadius: 10,
+                  border: "1px solid var(--sov-border-strong)",
+                  cursor: "pointer",
+                }}
+              >
+                {shareState === "sharing"
+                  ? "Menyiapkan Kartu…"
+                  : shareState === "shared"
+                  ? "Tautan Verifikasi Dibagikan ✓"
+                  : "Bagikan Kartu & Verifikasi"}
+              </button>
+
               <Link
                 href={`/dossier/${user.id}`}
                 style={{

@@ -44,9 +44,29 @@ const PBR_OBSIDIAN_SATIN_BACK = pbrSurface(0.0, 0.15, 0.02);
 const PBR_SATIN_BAND = pbrSurface(0.0, 0.52, 0.02);
 const PBR_GOLD_BULLION = pbrSurface(0.03, 0.24, 0.86);
 const PBR_HOLO_FOIL = pbrSurface(0.42, 0.2, 0.88);
-const PBR_PORTRAIT_GLASS = pbrSurface(0.0, 0.1, 0.02);
+const PBR_PORTRAIT_GLASS = pbrSurface(0.0, 0.08, 0.03);
 const PBR_MATTE_IVORY = pbrSurface(0.0, 0.88, 0.01);
 const PBR_ENGRAVED_TYPE = pbrSurface(0.0, 0.24, 0.82);
+
+let gyroPermissionRequested = false;
+
+/** Requests iOS Safari Motion & Orientation sensor access safely once on user gesture. */
+export async function requestDeviceGyroPermission(): Promise<boolean> {
+  if (gyroPermissionRequested || typeof window === "undefined") return true;
+  gyroPermissionRequested = true;
+  const DeviceOri = window.DeviceOrientationEvent as
+    | (typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> })
+    | undefined;
+  if (DeviceOri && typeof DeviceOri.requestPermission === "function") {
+    try {
+      const state = await DeviceOri.requestPermission();
+      return state === "granted";
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
 
 interface ResolvedFontStacks {
   serif: string;
@@ -314,26 +334,48 @@ function marbleFbm(x: number, y: number, octaves: number): number {
   return value;
 }
 
+export interface TextureTripletSet {
+  colorCanvas: HTMLCanvasElement;
+  pbrCanvas: HTMLCanvasElement;
+  bumpCanvas: HTMLCanvasElement;
+}
+
+function createScaledCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return [canvas, canvas.getContext("2d")!];
+}
+
+function drawUpscaled(src: HTMLCanvasElement, dstCtx: CanvasRenderingContext2D, w: number, h: number) {
+  dstCtx.imageSmoothingEnabled = true;
+  dstCtx.imageSmoothingQuality = "high";
+  dstCtx.drawImage(src, 0, 0, w, h);
+}
+
 /**
  * Generates an organic geological Italian Calacatta Gold (Day) or Nero Marquina (Night)
- * marble texture via domain-warped fBm turbulence at 16:10 aspect ratio.
+ * marble texture triplet (Color, Metallic/Roughness PBR, & Bump) at 16:10 aspect ratio.
  */
-export function createMarbleWallCanvas(isDayMode: boolean, width: number): HTMLCanvasElement {
+export function createMarbleWallTextureSet(isDayMode: boolean, width: number): TextureTripletSet {
   const outW = Math.max(320, width);
   const outH = Math.round(outW * 0.625);
-  const canvas = document.createElement("canvas");
-  canvas.width = outW;
-  canvas.height = outH;
-  const ctx = canvas.getContext("2d")!;
+  const [colorCanvas, cCtx] = createScaledCanvas(outW, outH);
+  const [pbrCanvas, pCtx] = createScaledCanvas(outW, outH);
+  const [bumpCanvas, bCtx] = createScaledCanvas(outW, outH);
 
-  const simW = outW <= 640 ? 288 : 448;
+  const simW = outW <= 640 ? 320 : 624;
   const simH = Math.round(simW * 0.625);
-  const simCanvas = document.createElement("canvas");
-  simCanvas.width = simW;
-  simCanvas.height = simH;
-  const simCtx = simCanvas.getContext("2d")!;
-  const imgData = simCtx.createImageData(simW, simH);
-  const data = imgData.data;
+  const [simC, simCCtx] = createScaledCanvas(simW, simH);
+  const [simP, simPCtx] = createScaledCanvas(simW, simH);
+  const [simB, simBCtx] = createScaledCanvas(simW, simH);
+
+  const cImg = simCCtx.createImageData(simW, simH);
+  const pImg = simPCtx.createImageData(simW, simH);
+  const bImg = simBCtx.createImageData(simW, simH);
+  const cData = cImg.data;
+  const pData = pImg.data;
+  const bData = bImg.data;
 
   for (let py = 0; py < simH; py++) {
     const ny = py / simH;
@@ -375,9 +417,9 @@ export function createMarbleWallCanvas(isDayMode: boolean, width: number): HTMLC
         r = baseR - vein2 * 16 - vein1 * 24 - crispDetail * 14;
         g = baseG - vein2 * 17 - vein1 * 25 - crispDetail * 15;
         b = baseB - vein2 * 18 - vein1 * 27 - crispDetail * 16;
-        r = r * (1 - gMask * 0.65) + 194 * gMask * 0.65;
-        g = g * (1 - gMask * 0.65) + 152 * gMask * 0.65;
-        b = b * (1 - gMask * 0.65) + 58 * gMask * 0.65;
+        r = r * (1 - gMask * 0.68) + 202 * gMask * 0.68;
+        g = g * (1 - gMask * 0.68) + 158 * gMask * 0.68;
+        b = b * (1 - gMask * 0.68) + 60 * gMask * 0.68;
       } else {
         const lumGlow = (1 - radial) * 16 + cloud * 12;
         const baseR = 14 + lumGlow;
@@ -386,24 +428,212 @@ export function createMarbleWallCanvas(isDayMode: boolean, width: number): HTMLC
         r = baseR + vein2 * 13 + vein1 * 20 + crispDetail * 14;
         g = baseG + vein2 * 13 + vein1 * 20 + crispDetail * 15;
         b = baseB + vein2 * 14 + vein1 * 22 + crispDetail * 17;
-        r = r * (1 - gMask * 0.85) + 224 * gMask * 0.85;
-        g = g * (1 - gMask * 0.85) + 182 * gMask * 0.85;
-        b = b * (1 - gMask * 0.85) + 74 * gMask * 0.85;
+        r = r * (1 - gMask * 0.85) + 228 * gMask * 0.85;
+        g = g * (1 - gMask * 0.85) + 186 * gMask * 0.85;
+        b = b * (1 - gMask * 0.85) + 76 * gMask * 0.85;
       }
 
       const idx = (py * simW + px) * 4;
-      data[idx] = Math.max(0, Math.min(255, Math.round(r)));
-      data[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
-      data[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
-      data[idx + 3] = 255;
+      cData[idx] = Math.max(0, Math.min(255, Math.round(r)));
+      cData[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
+      cData[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
+      cData[idx + 3] = 255;
+
+      // PBR map: honed stone (rough 0.78, metal 0.02) transitioning cleanly to 24K metallic cracks (rough 0.24, metal 0.86)
+      const stoneRough = (isDayMode ? 0.82 : 0.76) - cloud * 0.08 + vein1 * 0.05;
+      const pRough = stoneRough * (1 - gMask) + 0.24 * gMask;
+      const pMetal = 0.02 * (1 - gMask) + 0.86 * gMask;
+      pData[idx] = 0;
+      pData[idx + 1] = Math.max(12, Math.min(250, Math.round(pRough * 255)));
+      pData[idx + 2] = Math.max(4, Math.min(248, Math.round(pMetal * 255)));
+      pData[idx + 3] = 255;
+
+      // Micro-crystal grain + recessed fissures vs proud Kintsugi gold inlay bump
+      const fineGrain = (marbleHash(px + 31, py + 73) - 0.5) * 14;
+      const bumpVal =
+        126 + (cloud - 0.5) * 28 - vein1 * 32 - vein2 * 14 + gMask * 68 + fineGrain;
+      const bByte = Math.max(0, Math.min(255, Math.round(bumpVal)));
+      bData[idx] = bByte;
+      bData[idx + 1] = bByte;
+      bData[idx + 2] = bByte;
+      bData[idx + 3] = 255;
     }
   }
 
-  simCtx.putImageData(imgData, 0, 0);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(simCanvas, 0, 0, outW, outH);
+  simCCtx.putImageData(cImg, 0, 0);
+  simPCtx.putImageData(pImg, 0, 0);
+  simBCtx.putImageData(bImg, 0, 0);
+
+  drawUpscaled(simC, cCtx, outW, outH);
+  drawUpscaled(simP, pCtx, outW, outH);
+  drawUpscaled(simB, bCtx, outW, outH);
+
+  return { colorCanvas, pbrCanvas, bumpCanvas };
+}
+
+/** Convenience wrapper returning the color marble canvas (retains backwards compatibility). */
+export function createMarbleWallCanvas(isDayMode: boolean, width: number): HTMLCanvasElement {
+  return createMarbleWallTextureSet(isDayMode, width).colorCanvas;
+}
+
+/** Creates compact architectural travertine / Nero Marquina stone grain textures for desktop plinths & piers. */
+export function createPlinthStoneTextureSet(
+  isDayMode: boolean
+): { colorCanvas: HTMLCanvasElement; bumpCanvas: HTMLCanvasElement } {
+  const outW = 512;
+  const outH = 256;
+  const simW = 256;
+  const simH = 128;
+  const [colorCanvas, cCtx] = createScaledCanvas(outW, outH);
+  const [bumpCanvas, bCtx] = createScaledCanvas(outW, outH);
+  const [simC, simCCtx] = createScaledCanvas(simW, simH);
+  const [simB, simBCtx] = createScaledCanvas(simW, simH);
+
+  const cImg = simCCtx.createImageData(simW, simH);
+  const bImg = simBCtx.createImageData(simW, simH);
+  const cData = cImg.data;
+  const bData = bImg.data;
+
+  for (let py = 0; py < simH; py++) {
+    const ny = py / simH;
+    for (let px = 0; px < simW; px++) {
+      const nx = px / simW;
+      const band = marbleFbm(nx * 2.2, ny * 8.5, 4);
+      const grit = (marbleHash(px * 3 + 17, py * 5 + 9) - 0.5) * 14;
+      const streak = Math.pow(
+        1 - Math.abs(Math.sin((nx * 1.4 + ny * 3.8 + band * 1.4) * Math.PI)),
+        14
+      );
+      let r: number;
+      let g: number;
+      let b: number;
+      if (isDayMode) {
+        r = 240 - band * 14 - streak * 16 + grit * 0.35;
+        g = 233 - band * 14 - streak * 17 + grit * 0.35;
+        b = 218 - band * 15 - streak * 18 + grit * 0.35;
+      } else {
+        r = 18 + band * 12 + streak * 9 + grit * 0.25;
+        g = 21 + band * 13 + streak * 9 + grit * 0.25;
+        b = 28 + band * 14 + streak * 10 + grit * 0.25;
+      }
+      const idx = (py * simW + px) * 4;
+      cData[idx] = Math.max(0, Math.min(255, Math.round(r)));
+      cData[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
+      cData[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
+      cData[idx + 3] = 255;
+
+      const bVal = Math.max(
+        0,
+        Math.min(255, Math.round(126 + (band - 0.5) * 42 - streak * 26 + grit * 1.6))
+      );
+      bData[idx] = bVal;
+      bData[idx + 1] = bVal;
+      bData[idx + 2] = bVal;
+      bData[idx + 3] = 255;
+    }
+  }
+  simCCtx.putImageData(cImg, 0, 0);
+  simBCtx.putImageData(bImg, 0, 0);
+  drawUpscaled(simC, cCtx, outW, outH);
+  drawUpscaled(simB, bCtx, outW, outH);
+  return { colorCanvas, bumpCanvas };
+}
+
+/** Creates seamless brushed gold / brass hairline bump map for physical 3D bezels & hardware. */
+export function createBrushedMetalBumpCanvas(): HTMLCanvasElement {
+  const w = 256;
+  const h = 256;
+  const [canvas, ctx] = createScaledCanvas(w, h);
+  ctx.fillStyle = "#808080";
+  ctx.fillRect(0, 0, w, h);
+
+  for (let y = 0; y < h; y++) {
+    const shade = 112 + Math.round(marbleHash(y, 13) * 32);
+    ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+    ctx.fillRect(0, y, w, 1);
+  }
+  for (let i = 0; i < 420; i++) {
+    const x = Math.floor(marbleHash(i, 7) * w);
+    const y = Math.floor(marbleHash(i, 19) * h);
+    const len = 18 + Math.floor(marbleHash(i, 31) * 58);
+    const v = 104 + Math.floor(marbleHash(i, 43) * 48);
+    ctx.fillStyle = `rgba(${v},${v},${v},0.45)`;
+    ctx.fillRect(x, y, len, 1);
+  }
   return canvas;
+}
+
+let cachedObsidianTiles: {
+  frontPbr: HTMLCanvasElement;
+  backPbr: HTMLCanvasElement;
+  bumpTile: HTMLCanvasElement;
+} | null = null;
+
+function getObsidianTileCanvases() {
+  if (cachedObsidianTiles) return cachedObsidianTiles;
+  const sz = 256;
+  const [frontPbr, fpCtx] = createScaledCanvas(sz, sz);
+  const [backPbr, bpCtx] = createScaledCanvas(sz, sz);
+  const [bumpTile, bCtx] = createScaledCanvas(sz, sz);
+
+  const fpImg = fpCtx.createImageData(sz, sz);
+  const bpImg = bpCtx.createImageData(sz, sz);
+  const bImg = bCtx.createImageData(sz, sz);
+  const fp = fpImg.data;
+  const bp = bpImg.data;
+  const bd = bImg.data;
+
+  for (let y = 0; y < sz; y++) {
+    const lineJitter = (marbleHash(y, 5) - 0.5) * 0.016;
+    for (let x = 0; x < sz; x++) {
+      const micro = (marbleHash(x * 7 + y, y * 11 + 3) - 0.5) * 0.014;
+      const streak = (marbleHash(x >> 2, y) - 0.5) * 0.014;
+      const idx = (y * sz + x) * 4;
+
+      // Keep roughness tightly in [0.125..0.175] & metalness [0.02..0.036] so Day Mode stays jet-black
+      const rF = Math.max(0.125, Math.min(0.168, 0.142 + lineJitter + streak + micro * 0.6));
+      const rB = Math.max(0.132, Math.min(0.175, 0.152 + lineJitter + streak + micro * 0.7));
+      const mVal = Math.max(0.02, Math.min(0.036, 0.024 + (streak + lineJitter) * 0.25));
+
+      fp[idx] = 0;
+      fp[idx + 1] = Math.round(rF * 255);
+      fp[idx + 2] = Math.round(mVal * 255);
+      fp[idx + 3] = 255;
+
+      bp[idx] = 0;
+      bp[idx + 1] = Math.round(rB * 255);
+      bp[idx + 2] = Math.round(mVal * 255);
+      bp[idx + 3] = 255;
+
+      // Tactile brushed-anodized micro-bump amplitude (2..26 out of 255, far below 168..255 typography relief)
+      const grainBump = Math.max(
+        2,
+        Math.min(26, Math.round(12 + (lineJitter + streak) * 320 + micro * 280))
+      );
+      bd[idx] = grainBump;
+      bd[idx + 1] = grainBump;
+      bd[idx + 2] = grainBump;
+      bd[idx + 3] = 255;
+    }
+  }
+  fpCtx.putImageData(fpImg, 0, 0);
+  bpCtx.putImageData(bpImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+
+  cachedObsidianTiles = { frontPbr, backPbr, bumpTile };
+  return cachedObsidianTiles;
+}
+
+function fillTiledOrSolid(
+  ctx: CanvasRenderingContext2D,
+  tile: HTMLCanvasElement,
+  fallbackStyle: string,
+  w: number,
+  h: number
+) {
+  const pat = ctx.createPattern(tile, "repeat");
+  ctx.fillStyle = pat || fallbackStyle;
+  ctx.fillRect(0, 0, w, h);
 }
 
 function drawObsidianLacquerSurface(
@@ -421,12 +651,12 @@ function drawObsidianLacquerSurface(
   cCtx.fillStyle = grad;
   cCtx.fillRect(0, 0, w, h);
 
-  // Ultra-fine brushed titanium micro-striations
+  // Ultra-fine brushed anodized titanium horizontal striations
   cCtx.save();
-  cCtx.globalAlpha = 0.022;
-  for (let x = 0; x < w; x += 3) {
-    cCtx.fillStyle = x % 6 === 0 ? "#334768" : "#000000";
-    cCtx.fillRect(x, 0, 1, h);
+  cCtx.globalAlpha = 0.032;
+  for (let y = 0; y < h; y += 3) {
+    cCtx.fillStyle = y % 6 === 0 ? "#2f415e" : "#000000";
+    cCtx.fillRect(0, y, w, 1);
   }
   cCtx.restore();
 
@@ -443,13 +673,55 @@ function drawObsidianLacquerSurface(
   }
   cCtx.restore();
 
+  const tiles = pCtx || bCtx ? getObsidianTileCanvases() : null;
+  if (pCtx && tiles) {
+    fillTiledOrSolid(
+      pCtx,
+      isBackFace ? tiles.backPbr : tiles.frontPbr,
+      isBackFace ? PBR_OBSIDIAN_SATIN_BACK : PBR_OBSIDIAN_LACQUER,
+      w,
+      h
+    );
+  }
+  if (bCtx && tiles) {
+    fillTiledOrSolid(bCtx, tiles.bumpTile, "#0c0c0c", w, h);
+  }
+}
+
+function drawPortraitProtectiveGlint(
+  targets: ArtworkPaintTargets,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number
+) {
+  const { cCtx, pCtx, bCtx } = targets;
+  cCtx.save();
+  cCtx.beginPath();
+  cCtx.roundRect(x, y, w, h, radius);
+  cCtx.clip();
+
+  const glassSheen = cCtx.createLinearGradient(x, y, x + w * 0.72, y + h * 0.56);
+  glassSheen.addColorStop(0, "rgba(255, 250, 232, 0.09)");
+  glassSheen.addColorStop(0.28, "rgba(255, 255, 255, 0.025)");
+  glassSheen.addColorStop(0.65, "rgba(255, 255, 255, 0)");
+  cCtx.fillStyle = glassSheen;
+  cCtx.fillRect(x, y, w, h);
+  cCtx.restore();
+
   if (pCtx) {
-    pCtx.fillStyle = isBackFace ? PBR_OBSIDIAN_SATIN_BACK : PBR_OBSIDIAN_LACQUER;
-    pCtx.fillRect(0, 0, w, h);
+    pCtx.fillStyle = PBR_PORTRAIT_GLASS;
+    pCtx.beginPath();
+    pCtx.roundRect(x, y, w, h, radius);
+    pCtx.fill();
   }
   if (bCtx) {
-    bCtx.fillStyle = "#000000";
-    bCtx.fillRect(0, 0, w, h);
+    bCtx.strokeStyle = "#7c7c7c";
+    bCtx.lineWidth = 3;
+    bCtx.beginPath();
+    bCtx.roundRect(x, y, w, h, radius);
+    bCtx.stroke();
   }
 }
 
@@ -794,12 +1066,7 @@ export function drawIdFrontFace(
   cCtx.roundRect(px + 10, py + 10, pw - 20, ph - 20, 16);
   cCtx.stroke();
 
-  if (pCtx) {
-    pCtx.fillStyle = PBR_PORTRAIT_GLASS;
-    pCtx.beginPath();
-    pCtx.roundRect(px, py, pw, ph, 22);
-    pCtx.fill();
-  }
+  drawPortraitProtectiveGlint(targets, px, py, pw, ph, 22);
 
   // Editorial Identity Block (Genuine resolved Playfair Display + crisp spacious metadata)
   cCtx.textAlign = "left";
@@ -1230,7 +1497,7 @@ export function drawKtaFrontFace(
 ) {
   const W = 1024;
   const H = 640;
-  const { cCtx, pCtx } = targets;
+  const { cCtx, pCtx, bCtx } = targets;
   const fonts = resolveCardFontStacks();
 
   drawObsidianLacquerSurface(targets, W, H, false);
@@ -1300,6 +1567,9 @@ export function drawKtaFrontFace(
   if (pCtx) {
     drawCredentialLine(pCtx, PBR_GOLD_BULLION);
   }
+  if (bCtx) {
+    drawCredentialLine(bCtx, "#c8c8c8");
+  }
 
   // Bottom-Left Member Name (Auto-fitted in genuine Playfair Display)
   cCtx.fillStyle = GOLD;
@@ -1360,12 +1630,7 @@ export function drawKtaFrontFace(
   cCtx.roundRect(ax, ay, aw, ah, 20);
   cCtx.stroke();
 
-  if (pCtx) {
-    pCtx.fillStyle = PBR_PORTRAIT_GLASS;
-    pCtx.beginPath();
-    pCtx.roundRect(ax, ay, aw, ah, 20);
-    pCtx.fill();
-  }
+  drawPortraitProtectiveGlint(targets, ax, ay, aw, ah, 20);
 }
 
 /** Paints Horizontal Wallet KTA Card Back (1024x640 ISO ID-1 proportion). */
@@ -1439,45 +1704,70 @@ export function drawKtaBackFace(
   cCtx.textAlign = "left";
 }
 
-/** Creates a procedural satin woven ribbon strap texture printed with subtle cohort branding. */
-export function createWovenStrapCanvas(): HTMLCanvasElement {
+/**
+ * Creates a procedural satin herringbone twill lanyard strap texture triplet
+ * (color, woven PBR roughness/metalness, and tactile herringbone ridge bump).
+ */
+export function createWovenStrapTextureSet(): TextureTripletSet {
   const w = 256;
   const h = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const [colorCanvas, ctx] = createScaledCanvas(w, h);
+  const [pbrCanvas, pCtx] = createScaledCanvas(w, h);
+  const [bumpCanvas, bCtx] = createScaledCanvas(w, h);
+  const fonts = resolveCardFontStacks();
 
   ctx.fillStyle = "#0e131d";
   ctx.fillRect(0, 0, w, h);
+  pCtx.fillStyle = pbrSurface(0.0, 0.58, 0.06);
+  pCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = "#262626";
+  bCtx.fillRect(0, 0, w, h);
 
-  // Herringbone satin weave
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.038)";
-  ctx.lineWidth = 2;
-  for (let y = -16; y < h + 16; y += 8) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w / 2, y + 9);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
+  // Herringbone satin twill weave ridges
+  const drawHerringbone = (targetCtx: CanvasRenderingContext2D, stroke: string, lineWidth: number) => {
+    targetCtx.strokeStyle = stroke;
+    targetCtx.lineWidth = lineWidth;
+    for (let y = -16; y < h + 16; y += 8) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, y);
+      targetCtx.lineTo(w / 2, y + 9);
+      targetCtx.lineTo(w, y);
+      targetCtx.stroke();
+    }
+  };
+  drawHerringbone(ctx, "rgba(255, 255, 255, 0.06)", 2.2);
+  drawHerringbone(bCtx, "#929292", 2.4);
 
-  // Fine woven 24K gold edge selvedge
-  ctx.fillStyle = "rgba(212, 175, 55, 0.55)";
-  ctx.fillRect(10, 0, 4, h);
-  ctx.fillRect(w - 14, 0, 4, h);
+  // Woven 24K gold edge selvedge stripes (metallic luster & raised edge stitch)
+  const paintSelvedge = (targetCtx: CanvasRenderingContext2D, fill: string) => {
+    targetCtx.fillStyle = fill;
+    targetCtx.fillRect(10, 0, 5, h);
+    targetCtx.fillRect(w - 15, 0, 5, h);
+  };
+  paintSelvedge(ctx, "rgba(212, 175, 55, 0.62)");
+  paintSelvedge(pCtx, pbrSurface(0.02, 0.24, 0.84));
+  paintSelvedge(bCtx, "#dcdcdc");
 
-  const fonts = resolveCardFontStacks();
-  ctx.save();
-  ctx.translate(w / 2, h / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillStyle = "rgba(212, 175, 55, 0.34)";
-  ctx.font = `600 20px ${fonts.sans}`;
-  ctx.letterSpacing = "5px";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("EXPEDIENT 43 · ARRISALAH", 0, 0);
-  ctx.restore();
+  const paintStrapWordmark = (targetCtx: CanvasRenderingContext2D, fill: string) => {
+    targetCtx.save();
+    targetCtx.translate(w / 2, h / 2);
+    targetCtx.rotate(-Math.PI / 2);
+    targetCtx.fillStyle = fill;
+    targetCtx.font = `600 20px ${fonts.sans}`;
+    targetCtx.letterSpacing = "5px";
+    targetCtx.textAlign = "center";
+    targetCtx.textBaseline = "middle";
+    targetCtx.fillText("EXPEDIENT 43 · ARRISALAH", 0, 0);
+    targetCtx.restore();
+  };
+  paintStrapWordmark(ctx, "rgba(212, 175, 55, 0.38)");
+  paintStrapWordmark(pCtx, pbrSurface(0.02, 0.26, 0.8));
+  paintStrapWordmark(bCtx, "#d2d2d2");
 
-  return canvas;
+  return { colorCanvas, pbrCanvas, bumpCanvas };
+}
+
+/** Creates a procedural satin woven ribbon strap texture printed with subtle cohort branding. */
+export function createWovenStrapCanvas(): HTMLCanvasElement {
+  return createWovenStrapTextureSet().colorCanvas;
 }

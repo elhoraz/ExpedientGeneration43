@@ -242,8 +242,10 @@ describe("Phase 4: UI/UX & Ergonomic Enhancements", () => {
       assert.ok(cardArtwork.includes("drawSignaturePlaque"), "Renders recessed smoked-obsidian guilloche calligraphic gold-foil signature plaque");
       assert.ok(cardArtwork.includes("layoutDisplayName"), "Auto-fits full names across 1-2 lines without horizontal glyph squishing");
       assert.ok(cardArtwork.includes("drawObsidianLacquerSurface"), "Renders deep glossy Obsidian Lacquer card finish");
-      assert.ok(cardArtwork.includes("createWovenStrapCanvas"), "Generates woven EXPEDIENT 43 lanyard strap texture");
-      assert.ok(cardArtwork.includes("createMarbleWallCanvas"), "Provides opaque day/night Kintsugi marble wall backdrop");
+      assert.ok(cardArtwork.includes("createWovenStrapCanvas") && cardArtwork.includes("createWovenStrapTextureSet"), "Generates tactile herringbone woven EXPEDIENT 43 lanyard strap textures");
+      assert.ok(cardArtwork.includes("createMarbleWallCanvas") && cardArtwork.includes("createMarbleWallTextureSet"), "Provides opaque day/night Kintsugi metallic marble wall textures");
+      assert.ok(cardArtwork.includes("createPlinthStoneTextureSet") && cardArtwork.includes("createBrushedMetalBumpCanvas"), "Generates stone plinth and brushed bullion bump textures");
+      assert.ok(cardArtwork.includes("requestDeviceGyroPermission"), "Supports iOS Motion & Orientation permission request cleanly");
       assert.ok(sovereignScene.includes("/images/logo-utuh.webp"), "Loads official Expedient 43 crest onto 3D cards");
     });
 
@@ -262,6 +264,7 @@ describe("Phase 4: UI/UX & Ergonomic Enhancements", () => {
       assert.ok(sovereignScene.includes("createDynamicRibbonStrap"), "Uses +Z forward zero-allocation woven ribbon strap buffer updates");
       assert.ok(sovereignScene.includes("stepVerletPendulum"), "Simulates 6-node Verlet pendulum physics");
       assert.ok(sovereignScene.includes("applyHologramFoilShader"), "Injects restrained hologram foil shader only on edge security accents");
+      assert.ok(sovereignScene.includes("handleWheel") && sovereignScene.includes("isKtaInspect"), "Supports unified wheel/pinch zoom and double-tap close-up across both ID and KTA");
       assert.ok(
         sovereignScene.includes("}, [user, nomorId, fotoUrl, verificationUrl]);"),
         "Theme toggle updates studio lighting and marble map in-place without rebuilding WebGL context"
@@ -278,6 +281,7 @@ describe("Phase 4: UI/UX & Ergonomic Enhancements", () => {
       assert.ok(sovereignClient.includes("sovereign-bottom-dock"), "Unified bottom dock controls work across both 3D and Lite views");
       assert.ok(sovereignClient.includes("cardFormat={cardFormat}"), "Passes format switcher state directly into 3D scene");
       assert.ok(sovereignClient.includes("isFlipped={isFlipped}"), "Passes flip state directly into 3D scene");
+      assert.ok(sovereignClient.includes("handleShareCredential"), "Supports native Share Sheet & verification link copy");
     });
   });
 });

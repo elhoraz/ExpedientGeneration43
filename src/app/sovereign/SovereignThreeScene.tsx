@@ -6,8 +6,10 @@ import {
   type CardIdentityData,
   type CardThemeMode,
   type LoadedCardAssets,
-  createMarbleWallCanvas,
-  createWovenStrapCanvas,
+  createBrushedMetalBumpCanvas,
+  createMarbleWallTextureSet,
+  createPlinthStoneTextureSet,
+  createWovenStrapTextureSet,
   drawIdBackFace,
   drawIdFrontFace,
   drawKtaBackFace,
@@ -16,6 +18,7 @@ import {
   formatDomisiliLabel,
   generateVerificationQrCanvas,
   loadArtworkImage,
+  requestDeviceGyroPermission,
 } from "./cardArtwork";
 
 export interface SovereignThreeSceneProps {
@@ -840,11 +843,36 @@ export default function SovereignThreeScene({
       const dustParticles = new THREE.Points(dustGeo, dustMat);
       scene.add(dustParticles);
 
+      const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isMobile ? 4 : 8);
+      const createCanvasTexture = (
+        canvas: HTMLCanvasElement,
+        colorSpace: THREE_TYPES.ColorSpace,
+        repeat?: [number, number]
+      ) => {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = colorSpace;
+        tex.anisotropy = maxAniso;
+        if (repeat) {
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(repeat[0], repeat[1]);
+        }
+        return tex;
+      };
+
+      const brushedMetalBumpTex = createCanvasTexture(
+        createBrushedMetalBumpCanvas(),
+        THREE.NoColorSpace,
+        [2, 2]
+      );
+
       // SHARED SOLID 24K BULLION & BRUSHED GUNMETAL HARDWARE MATERIALS
       const goldHardwareMat = new THREE.MeshPhysicalMaterial({
         color: 0xf4d268,
         metalness: 0.96,
         roughness: 0.14,
+        bumpMap: brushedMetalBumpTex,
+        bumpScale: 0.004,
         clearcoat: isMobile ? 0.0 : 0.4,
         clearcoatRoughness: 0.08,
         envMap: activeEnvTex,
@@ -854,6 +882,8 @@ export default function SovereignThreeScene({
         color: 0xd9ae44,
         metalness: 0.88,
         roughness: 0.28,
+        bumpMap: brushedMetalBumpTex,
+        bumpScale: 0.01,
         envMap: activeEnvTex,
         envMapIntensity: 1.6,
       });
@@ -861,45 +891,68 @@ export default function SovereignThreeScene({
         color: 0x181f2b,
         metalness: 0.88,
         roughness: 0.22,
+        bumpMap: brushedMetalBumpTex,
+        bumpScale: 0.008,
         envMap: activeEnvTex,
         envMapIntensity: 1.25,
       });
 
-      // SINGLE SEAMLESS 16:10 ITALIAN MARBLE GALLERY WALL (Calacatta Gold Day / Nero Marquina Night)
+      // SINGLE SEAMLESS 16:10 ITALIAN MARBLE GALLERY WALL (Physical Stone + Kintsugi Metallic Veins)
       const marbleStageGroup = new THREE.Group();
       marbleStageGroup.position.set(0, 0, -10);
       scene.add(marbleStageGroup);
 
       const marbleTexWidth = isMobile ? 640 : 1440;
-      const nightMarbleTex = new THREE.CanvasTexture(
-        createMarbleWallCanvas(false, marbleTexWidth)
-      );
-      nightMarbleTex.colorSpace = THREE.SRGBColorSpace;
-      const dayMarbleTex = new THREE.CanvasTexture(
-        createMarbleWallCanvas(true, marbleTexWidth)
-      );
-      dayMarbleTex.colorSpace = THREE.SRGBColorSpace;
+      const nightMarbleSet = createMarbleWallTextureSet(false, marbleTexWidth);
+      const dayMarbleSet = createMarbleWallTextureSet(true, marbleTexWidth);
+
+      const nightMarbleTex = createCanvasTexture(nightMarbleSet.colorCanvas, THREE.SRGBColorSpace);
+      const nightMarblePbrTex = createCanvasTexture(nightMarbleSet.pbrCanvas, THREE.NoColorSpace);
+      const nightMarbleBumpTex = createCanvasTexture(nightMarbleSet.bumpCanvas, THREE.NoColorSpace);
+      const dayMarbleTex = createCanvasTexture(dayMarbleSet.colorCanvas, THREE.SRGBColorSpace);
+      const dayMarblePbrTex = createCanvasTexture(dayMarbleSet.pbrCanvas, THREE.NoColorSpace);
+      const dayMarbleBumpTex = createCanvasTexture(dayMarbleSet.bumpCanvas, THREE.NoColorSpace);
 
       const marbleMat = new THREE.MeshStandardMaterial({
         map: liveRef.current.isLightMode ? dayMarbleTex : nightMarbleTex,
-        metalness: 0.02,
-        roughness: 0.72,
+        roughnessMap: liveRef.current.isLightMode ? dayMarblePbrTex : nightMarblePbrTex,
+        metalnessMap: liveRef.current.isLightMode ? dayMarblePbrTex : nightMarblePbrTex,
+        bumpMap: liveRef.current.isLightMode ? dayMarbleBumpTex : nightMarbleBumpTex,
+        bumpScale: isMobile ? 0.01 : 0.015,
+        roughness: 1.0,
+        metalness: 1.0,
+        envMap: activeEnvTex,
+        envMapIntensity: liveRef.current.isLightMode ? 0.32 : 0.88,
         transparent: false,
       });
       const marbleWall = new THREE.Mesh(new THREE.PlaneGeometry(80, 50), marbleMat);
       if (!isMobile) marbleWall.receiveShadow = true;
       marbleStageGroup.add(marbleWall);
 
-      // Stepped 3D Architectural Gallery Plinth & Edge Piers on Desktop (Multi-depth spatial stage)
+      // Stepped 3D Architectural Gallery Plinth & Edge Piers on Desktop (Textured Travertine / Nero Marquina)
       let plinthMat: THREE_TYPES.MeshStandardMaterial | null = null;
+      let nightPlinthTex: THREE_TYPES.CanvasTexture | null = null;
+      let nightPlinthBumpTex: THREE_TYPES.CanvasTexture | null = null;
+      let dayPlinthTex: THREE_TYPES.CanvasTexture | null = null;
+      let dayPlinthBumpTex: THREE_TYPES.CanvasTexture | null = null;
       if (!isMobile) {
         const galleryStageGroup = new THREE.Group();
         galleryStageGroup.position.set(0, -6.58, -3.6);
 
+        const nightPlinthSet = createPlinthStoneTextureSet(false);
+        const dayPlinthSet = createPlinthStoneTextureSet(true);
+        nightPlinthTex = createCanvasTexture(nightPlinthSet.colorCanvas, THREE.SRGBColorSpace, [2, 1]);
+        nightPlinthBumpTex = createCanvasTexture(nightPlinthSet.bumpCanvas, THREE.NoColorSpace, [2, 1]);
+        dayPlinthTex = createCanvasTexture(dayPlinthSet.colorCanvas, THREE.SRGBColorSpace, [2, 1]);
+        dayPlinthBumpTex = createCanvasTexture(dayPlinthSet.bumpCanvas, THREE.NoColorSpace, [2, 1]);
+
         plinthMat = new THREE.MeshStandardMaterial({
-          color: liveRef.current.isLightMode ? 0xefe9dc : 0x151820,
-          metalness: liveRef.current.isLightMode ? 0.04 : 0.12,
-          roughness: 0.62,
+          color: 0xffffff,
+          map: liveRef.current.isLightMode ? dayPlinthTex : nightPlinthTex,
+          bumpMap: liveRef.current.isLightMode ? dayPlinthBumpTex : nightPlinthBumpTex,
+          bumpScale: 0.014,
+          metalness: liveRef.current.isLightMode ? 0.04 : 0.1,
+          roughness: 0.64,
         });
 
         const lowerTier = new THREE.Mesh(new THREE.BoxGeometry(24.6, 0.44, 5.2), plinthMat);
@@ -1235,18 +1288,19 @@ export default function SovereignThreeScene({
       }
 
       // WOVEN FLAT RIBBON LANYARD + SLIDING CHROME-GOLD ADJUSTER BUCKLE + 6-NODE VERLET PENDULUM
-      const strapCanvas = createWovenStrapCanvas();
-      const strapTex = new THREE.CanvasTexture(strapCanvas);
-      strapTex.wrapS = THREE.RepeatWrapping;
-      strapTex.wrapT = THREE.RepeatWrapping;
-      strapTex.repeat.set(1, 3.0);
-      strapTex.colorSpace = THREE.SRGBColorSpace;
-      strapTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), isMobile ? 4 : 8);
+      const strapSet = createWovenStrapTextureSet();
+      const strapTex = createCanvasTexture(strapSet.colorCanvas, THREE.SRGBColorSpace, [1, 3.0]);
+      const strapPbrTex = createCanvasTexture(strapSet.pbrCanvas, THREE.NoColorSpace, [1, 3.0]);
+      const strapBumpTex = createCanvasTexture(strapSet.bumpCanvas, THREE.NoColorSpace, [1, 3.0]);
 
       const strapMat = new THREE.MeshStandardMaterial({
         map: strapTex,
-        roughness: 0.54,
-        metalness: 0.24,
+        roughnessMap: strapPbrTex,
+        metalnessMap: strapPbrTex,
+        bumpMap: strapBumpTex,
+        bumpScale: isMobile ? 0.016 : 0.024,
+        roughness: 1.0,
+        metalness: 1.0,
         envMap: activeEnvTex,
         envMapIntensity: 1.05,
       });
@@ -1379,10 +1433,13 @@ export default function SovereignThreeScene({
       const idParkedPos = getIdParkedPos(isMobile);
       ktaMesh.position.copy(ktaRestPos);
 
-      // INTERACTION & KINEMATICS
+      // INTERACTION & KINEMATICS (Unified Close Inspect, Wheel/Pinch Zoom & Arrow Nudge)
       const raycaster = new THREE.Raycaster();
       const pointerNdc = new THREE.Vector2();
       let isMainInspect = false;
+      let isKtaInspect = false;
+      let inspectZoomBias = 0;
+      let targetZoomBias = 0;
       let mainTargetRotX = 0;
       let mainTargetRotY = 0;
       let ktaTargetRotX = 0;
@@ -1392,6 +1449,8 @@ export default function SovereignThreeScene({
       let isDragging = false;
       let activePointerId: number | null = null;
       let hasInteracted = false;
+      const activePointers = new Map<number, { x: number; y: number }>();
+      let pinchPrevDist: number | null = null;
 
       const dragTargetHook = new THREE.Vector3().copy(restHookWorld);
       let targetRotY = 0;
@@ -1403,6 +1462,9 @@ export default function SovereignThreeScene({
 
       resetOnFormatChangeRef.current = (nextFmt) => {
         isMainInspect = false;
+        isKtaInspect = false;
+        targetZoomBias = 0;
+        inspectZoomBias = 0;
         mainTargetRotX = 0;
         mainTargetRotY = 0;
         ktaTargetRotX = 0;
@@ -1429,6 +1491,16 @@ export default function SovereignThreeScene({
       };
 
       const handlePointerDown = (event: PointerEvent) => {
+        void requestDeviceGyroPermission();
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (activePointers.size >= 2) {
+          isDragging = false;
+          document.body.classList.remove("is-grabbing");
+          const pts = Array.from(activePointers.values());
+          pinchPrevDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          hideStageHint();
+          return;
+        }
         if (activePointerId !== null && activePointerId !== event.pointerId) return;
         activePointerId = event.pointerId;
         dragDist = 0;
@@ -1444,6 +1516,22 @@ export default function SovereignThreeScene({
       };
 
       const handlePointerMove = (event: PointerEvent) => {
+        if (activePointers.has(event.pointerId)) {
+          activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        }
+        if (activePointers.size >= 2) {
+          const pts = Array.from(activePointers.values());
+          const curDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          if (pinchPrevDist !== null && Math.abs(curDist - pinchPrevDist) > 1) {
+            targetZoomBias = Math.max(
+              -2.5,
+              Math.min(4.8, targetZoomBias + (curDist - pinchPrevDist) * 0.032)
+            );
+          }
+          pinchPrevDist = curDist;
+          return;
+        }
+
         const { normX, normY } = setPointerRay(event.clientX, event.clientY);
         globalCursorX = normX;
         globalCursorY = normY;
@@ -1479,6 +1567,10 @@ export default function SovereignThreeScene({
       };
 
       const handlePointerUp = (event: PointerEvent) => {
+        activePointers.delete(event.pointerId);
+        if (activePointers.size < 2) {
+          pinchPrevDist = null;
+        }
         if (activePointerId !== null && activePointerId !== event.pointerId) return;
         activePointerId = null;
 
@@ -1505,29 +1597,78 @@ export default function SovereignThreeScene({
           liveRef.current.onCardFormatChange?.("kta");
           return;
         }
-        if (fmt === "kta" && hitId && !hitKta) {
+        if (fmt === "kta" && hitId && !hitKta && !isKtaInspect) {
           liveRef.current.onCardFormatChange?.("id");
           return;
         }
         if (fmt === "id") {
           if (isDoubleTap && hitId) {
             isMainInspect = !isMainInspect;
+            targetZoomBias = 0;
             mainTargetRotX = 0;
             mainTargetRotY = 0;
             targetRotY = 0;
           } else if (isMainInspect && !hitId) {
             isMainInspect = false;
+            targetZoomBias = 0;
             targetRotY = 0;
           }
-        } else if (fmt === "kta" && isDoubleTap && hitKta) {
-          liveRef.current.onFlipChange?.(!liveRef.current.isFlipped);
+        } else if (fmt === "kta") {
+          if (isDoubleTap && hitKta) {
+            isKtaInspect = !isKtaInspect;
+            targetZoomBias = 0;
+            ktaTargetRotX = 0;
+            ktaTargetRotY = 0;
+          } else if (isKtaInspect && !hitKta) {
+            isKtaInspect = false;
+            targetZoomBias = 0;
+          }
+        }
+      };
+
+      const handleWheel = (event: WheelEvent) => {
+        event.preventDefault();
+        hideStageHint();
+        targetZoomBias = Math.max(-2.5, Math.min(4.8, targetZoomBias - event.deltaY * 0.0048));
+      };
+
+      const handleSceneKeyDown = (event: KeyboardEvent) => {
+        if (document.querySelector('[role="dialog"]')) return;
+        const tag = (event.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        const fmt = liveRef.current.cardFormat;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          hideStageHint();
+          const delta = event.key === "ArrowLeft" ? -0.26 : 0.26;
+          if (fmt === "kta") ktaTargetRotY += delta;
+          else if (isMainInspect) mainTargetRotY += delta;
+          else targetRotY += delta;
+        } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          event.preventDefault();
+          hideStageHint();
+          const delta = event.key === "ArrowUp" ? -0.18 : 0.18;
+          if (fmt === "kta") {
+            ktaTargetRotX = Math.max(-0.85, Math.min(0.85, ktaTargetRotX + delta));
+          } else if (isMainInspect) {
+            mainTargetRotX = Math.max(-0.85, Math.min(0.85, mainTargetRotX + delta));
+          }
+        } else if (event.key === "=" || event.key === "+" || event.key === "-") {
+          event.preventDefault();
+          hideStageHint();
+          const step = event.key === "-" ? -0.9 : 0.9;
+          targetZoomBias = Math.max(-2.5, Math.min(4.8, targetZoomBias + step));
+        } else if (event.key === "r" || event.key === "R") {
+          resetOnFormatChangeRef.current?.(fmt);
         }
       };
 
       container.addEventListener("pointerdown", handlePointerDown);
+      container.addEventListener("wheel", handleWheel, { passive: false });
       window.addEventListener("pointermove", handlePointerMove);
       window.addEventListener("pointerup", handlePointerUp);
       window.addEventListener("pointercancel", handlePointerUp);
+      window.addEventListener("keydown", handleSceneKeyDown);
 
       let baseBeta: number | null = null;
       let baseGamma: number | null = null;
@@ -1673,6 +1814,11 @@ export default function SovereignThreeScene({
           }
           renderer.toneMappingExposure = lightNow ? 1.0 : 1.12;
           marbleMat.map = lightNow ? dayMarbleTex : nightMarbleTex;
+          marbleMat.roughnessMap = lightNow ? dayMarblePbrTex : nightMarblePbrTex;
+          marbleMat.metalnessMap = lightNow ? dayMarblePbrTex : nightMarblePbrTex;
+          marbleMat.bumpMap = lightNow ? dayMarbleBumpTex : nightMarbleBumpTex;
+          marbleMat.envMap = nextEnv;
+          marbleMat.envMapIntensity = lightNow ? 0.32 : 0.88;
           marbleMat.needsUpdate = true;
           if (scene.fog) {
             scene.fog.color.setHex(lightNow ? 0xf3eee3 : 0x070b14);
@@ -1688,9 +1834,11 @@ export default function SovereignThreeScene({
           mouseLight.intensity = lightNow ? 12 : 26;
           mouseLight.color.setHex(lightNow ? 0xfff2cc : 0xffdf7a);
           dustMat.opacity = lightNow ? 0.12 : 0.42;
-          if (plinthMat) {
-            plinthMat.color.setHex(lightNow ? 0xefe9dc : 0x151820);
-            plinthMat.metalness = lightNow ? 0.04 : 0.12;
+          if (plinthMat && dayPlinthTex && nightPlinthTex && dayPlinthBumpTex && nightPlinthBumpTex) {
+            plinthMat.map = lightNow ? dayPlinthTex : nightPlinthTex;
+            plinthMat.bumpMap = lightNow ? dayPlinthBumpTex : nightPlinthBumpTex;
+            plinthMat.metalness = lightNow ? 0.04 : 0.1;
+            plinthMat.needsUpdate = true;
           }
         }
 
@@ -1706,6 +1854,11 @@ export default function SovereignThreeScene({
 
         dustParticles.rotation.y += 0.00042;
         dustParticles.rotation.x += 0.00018;
+
+        inspectZoomBias += (targetZoomBias - inspectZoomBias) * 0.12;
+        const baseCamZ = getCameraZ(camera.aspect, isMobile);
+        const targetCamZ = Math.max(18.0, Math.min(baseCamZ + 3.0, baseCamZ - inspectZoomBias));
+        camera.position.z += (targetCamZ - camera.position.z) * 0.12;
 
         const isFocusedMode = fmtNow === "kta" || isMainInspect;
         if (!isFocusedMode) {
@@ -1780,7 +1933,11 @@ export default function SovereignThreeScene({
 
         if (fmtNow === "kta") {
           ktaMesh.visible = true;
-          ktaMesh.position.lerp(ktaViewPos, 0.095);
+          const ktaGoal = targetFloatKta.copy(ktaViewPos);
+          if (isKtaInspect) {
+            ktaGoal.z = Math.min(ktaViewPos.z + (isMobile ? 1.4 : 2.1), baseCamZ - 4.2);
+          }
+          ktaMesh.position.lerp(ktaGoal, 0.095);
           eulerScratch.set(
             ktaTargetRotX + -globalCursorY * 0.09,
             ktaTargetRotY + globalCursorX * 0.14 + flipOffset,
@@ -1834,14 +1991,27 @@ export default function SovereignThreeScene({
         if (animId) cancelAnimationFrame(animId);
         nightEnvRT.dispose();
         dayEnvRT.dispose();
+        brushedMetalBumpTex.dispose();
         nightMarbleTex.dispose();
+        nightMarblePbrTex.dispose();
+        nightMarbleBumpTex.dispose();
         dayMarbleTex.dispose();
+        dayMarblePbrTex.dispose();
+        dayMarbleBumpTex.dispose();
+        nightPlinthTex?.dispose();
+        nightPlinthBumpTex?.dispose();
+        dayPlinthTex?.dispose();
+        dayPlinthBumpTex?.dispose();
         strapTex.dispose();
+        strapPbrTex.dispose();
+        strapBumpTex.dispose();
         bokehTex.dispose();
+        container.removeEventListener("wheel", handleWheel);
         window.removeEventListener("resize", onResize);
         window.removeEventListener("pointermove", handlePointerMove);
         window.removeEventListener("pointerup", handlePointerUp);
         window.removeEventListener("pointercancel", handlePointerUp);
+        window.removeEventListener("keydown", handleSceneKeyDown);
         window.removeEventListener("deviceorientation", onDeviceOrientation, true);
         container.removeEventListener("pointerdown", handlePointerDown);
 
@@ -1886,7 +2056,7 @@ export default function SovereignThreeScene({
       </div>
 
       <div id="sovereignStageHint" className="sovereign-stage-hint" aria-hidden="true">
-        <span>Geser untuk mengayun · Ketuk ganda untuk inspeksi dekat</span>
+        <span>Geser putar · Gulir / cubit zoom · Ketuk ganda perbesar</span>
       </div>
 
       <div ref={containerRef} className="sovereign-webgl-stage" />
