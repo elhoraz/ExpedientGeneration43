@@ -174,22 +174,23 @@ export const PAGE_GUIDES: PageGuide[] = [
     id: "fitur",
     route: "/fitur",
     title: "Pusat Menu & Fitur Angkatan",
-    subtitle: "Gerbang Seluruh Layanan Alumni",
+    subtitle: "Gerbang Layanan Alumni Expedient 43",
     category: "utama",
     categoryLabel: "Menu Utama",
     icon: "fa-solid fa-cubes",
     summary:
-      "Hub terpadu yang memuat lebih dari 20 fitur layanan angkatan, mencakup KTA 3D, Photobooth, Kas Baitul Maal, Majlis Ilmu, Ruang Dzikir, Kalender Reuni, hingga Wasiat Kenangan.",
+      "Hub terpadu berisi 22 layanan utama angkatan: KTA 3D, Pindai QR, Obrolan, Radar, Agenda Reuni, Kas Baitul Maal, Jejaring Bisnis & Karir, Photobooth, Wasiat, hingga rangkaian fitur Ibadah & Keilmuan.",
     howToUse: [
-      "Pilih tab kategori di bagian atas untuk memfilter fitur.",
-      "Pilih salah satu kartu layanan untuk membuka halamannya.",
-      "Gunakan tombol Pintasan Cepat di bagian atas untuk membuka Obrolan, Direktori, Khatam, atau Kiblat.",
+      "Pilih tab kategori di bagian atas untuk menyaring layanan sesuai kebutuhan.",
+      "Gunakan kolom pencarian untuk menemukan fitur dengan cepat baik di komputer maupun ponsel.",
+      "Pilih salah satu kartu atau ikon menu untuk langsung membuka halamannya.",
     ],
     controls: [
+      { name: "Filter Kategori & Pencarian", icon: "fa-solid fa-magnifying-glass", desc: "Menyaring daftar layanan berdasarkan kategori atau kata kunci." },
       { name: "Kartu Peluncur", icon: "fa-solid fa-arrow-right-long", desc: "Membuka halaman layanan yang dipilih." },
     ],
     tips: [
-      "Seluruh fitur ibadah di bagian Spiritual & Hikmah dapat diakses langsung tanpa perlu masuk akun.",
+      "Fitur ibadah utama seperti Al-Qur'an, Al-Ma'tsurat, Asmaul Husna, Mahfuzhat, Kiblat, Tasbih, dan Sirah dapat diakses publik langsung lewat URL maupun menu utama.",
     ],
   },
   {
