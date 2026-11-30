@@ -115,7 +115,7 @@ export default function FiturClient({
     [locale]
   );
 
-  // Curated 17 core features after consolidation (0 overlap, local verified photography)
+  // Curated 17 core features after consolidation (using original themed photography)
   const PORTAL_FEATURES: PortalFeature[] = useMemo(
     () => [
       // --- SOSIAL & ALUMNI (5) ---
@@ -123,7 +123,7 @@ export default function FiturClient({
         id: "kta",
         category: "social",
         href: "/sovereign",
-        bg: "/assets/gallery/display/disp_galeri_ekspi_001.webp",
+        bg: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=75&w=720&auto=format&fit=crop",
         icon: "fa-id-card",
         title: pick(
           "Kartu Alumni 3D & Pemindai QR",
@@ -143,7 +143,7 @@ export default function FiturClient({
         id: "chat",
         category: "social",
         href: "/chat",
-        bg: "/assets/gallery/display/disp_canon_012.webp",
+        bg: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=75&w=720&auto=format&fit=crop",
         icon: "fa-comments",
         title: t.fitur.quick_chat_title,
         shortName: t.fitur.launcher_chat,
@@ -155,7 +155,7 @@ export default function FiturClient({
         id: "radar",
         category: "social",
         href: "/radar",
-        bg: "/assets/gallery/display/disp_rihlah_005.webp",
+        bg: "https://images.unsplash.com/photo-1524661135-423995f22d0b?q=75&w=720&auto=format&fit=crop",
         icon: "fa-location-dot",
         title: t.fitur.radar_title,
         shortName: t.fitur.radar_btn,
@@ -167,7 +167,7 @@ export default function FiturClient({
         id: "event",
         category: "social",
         href: "/event",
-        bg: "/assets/gallery/display/disp_eid_adha_004.webp",
+        bg: "https://images.unsplash.com/photo-1511578314322-379afb476865?q=75&w=720&auto=format&fit=crop",
         icon: "fa-calendar-days",
         title: pick(
           "Agenda, Tiket & Dinding Doa",
@@ -187,7 +187,7 @@ export default function FiturClient({
         id: "birthday",
         category: "social",
         href: "/birthday",
-        bg: "/assets/gallery/display/disp_foto2mu_008.webp",
+        bg: "https://images.unsplash.com/photo-1513151233558-d860c5398176?q=75&w=720&auto=format&fit=crop",
         icon: "fa-cake-candles",
         title: pick("Ulang Tahun & Doa", "Cohort Birthdays", "أعياد ميلاد الدفعة"),
         shortName: pick("Ulang Tahun", "Birthdays", "أعياد الميلاد"),
@@ -204,7 +204,7 @@ export default function FiturClient({
         id: "baitul-maal",
         category: "kas",
         href: "/baitul-maal",
-        bg: "/assets/gallery/display/disp_canon_024.webp",
+        bg: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?q=75&w=720&auto=format&fit=crop",
         icon: "fa-hand-holding-dollar",
         title: t.fitur.baitul_title,
         shortName: t.fitur.launcher_baitul,
@@ -216,7 +216,7 @@ export default function FiturClient({
         id: "syndicate",
         category: "kas",
         href: "/syndicate",
-        bg: "/assets/gallery/display/disp_rihlah_018.webp",
+        bg: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=75&w=720&auto=format&fit=crop",
         icon: "fa-briefcase",
         title: pick(
           "Bisnis, Karir & Mentoring",
@@ -238,7 +238,7 @@ export default function FiturClient({
         id: "quran",
         category: "spiritual",
         href: "/quran",
-        bg: "/assets/gallery/display/disp_eid_adha_012.webp",
+        bg: "https://images.unsplash.com/photo-1585036156171-384164a8c675?q=75&w=720&auto=format&fit=crop",
         icon: "fa-book-quran",
         title: pick(
           "Al-Qur'an 30 Juz & Khatam",
@@ -258,7 +258,7 @@ export default function FiturClient({
         id: "kiblat",
         category: "spiritual",
         href: "/kiblat",
-        bg: "/assets/gallery/display/disp_rihlah_029.webp",
+        bg: "https://images.unsplash.com/photo-1533227268428-f9ed0900fb3b?q=75&w=720&auto=format&fit=crop",
         icon: "fa-compass",
         title: t.fitur.quick_kiblat_title,
         shortName: t.fitur.launcher_kiblat,
@@ -270,7 +270,7 @@ export default function FiturClient({
         id: "matsurat",
         category: "spiritual",
         href: "/matsurat",
-        bg: "/assets/gallery/display/disp_canon_035.webp",
+        bg: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?q=75&w=720&auto=format&fit=crop",
         icon: "fa-hands-praying",
         title: pick(
           "Al-Ma'tsurat & Tasbih Digital",
@@ -290,7 +290,7 @@ export default function FiturClient({
         id: "asmaul-husna",
         category: "spiritual",
         href: "/asmaul-husna",
-        bg: "/assets/gallery/display/disp_galeri_ekspi_018.webp",
+        bg: "https://images.unsplash.com/photo-1542816417-0983c9c9ad53?q=75&w=720&auto=format&fit=crop",
         icon: "fa-certificate",
         title: pick("99 Asmaul Husna & Tadabbur", "99 Names of Allah", "أسماء الله الحسنى ٩٩"),
         shortName: t.fitur.launcher_asmaul,
@@ -305,7 +305,7 @@ export default function FiturClient({
         id: "mahfuzhat",
         category: "spiritual",
         href: "/mahfuzhat",
-        bg: "/assets/gallery/display/disp_foto2mu_022.webp",
+        bg: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=75&w=720&auto=format&fit=crop",
         icon: "fa-feather-pointed",
         title: pick("Mahfuzhat & Hikmah Santri", "Mahfuzhat & Maxims", "المحفوظات والحكم"),
         shortName: t.fitur.launcher_mahfuzhat,
@@ -320,7 +320,7 @@ export default function FiturClient({
         id: "sirah",
         category: "spiritual",
         href: "/sirah",
-        bg: "/assets/gallery/display/disp_rihlah_042.webp",
+        bg: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?q=75&w=720&auto=format&fit=crop",
         icon: "fa-map-location-dot",
         title: pick("Sirah Nabawiyah & Peta Jejak", "Prophetic Sirah & Map", "السيرة النبوية والخريطة"),
         shortName: t.fitur.launcher_sirah,
@@ -335,7 +335,7 @@ export default function FiturClient({
         id: "majlis",
         category: "spiritual",
         href: "/majlis",
-        bg: "/assets/gallery/display/disp_eid_adha_025.webp",
+        bg: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?q=75&w=720&auto=format&fit=crop",
         icon: "fa-microphone-lines",
         title: t.fitur.majlis_title,
         shortName: t.fitur.launcher_majlis,
@@ -348,7 +348,7 @@ export default function FiturClient({
         id: "photobooth",
         category: "explore",
         href: "/photobooth",
-        bg: "/assets/gallery/display/disp_foto2mu_036.webp",
+        bg: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?q=75&w=720&auto=format&fit=crop",
         icon: "fa-camera-retro",
         title: t.fitur.photobooth_title,
         shortName: t.fitur.launcher_photobooth,
@@ -360,7 +360,7 @@ export default function FiturClient({
         id: "wasiat",
         category: "explore",
         href: "/wasiat",
-        bg: "/assets/gallery/display/disp_galeri_ekspi_045.webp",
+        bg: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=75&w=720&auto=format&fit=crop",
         icon: "fa-scroll",
         title: t.fitur.wasiat_title,
         shortName: t.fitur.launcher_wasiat,
@@ -371,7 +371,7 @@ export default function FiturClient({
         id: "panduan",
         category: "explore",
         href: "/panduan",
-        bg: "/assets/gallery/display/disp_canon_019.webp",
+        bg: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=75&w=720&auto=format&fit=crop",
         icon: "fa-circle-question",
         title: pick(
           "Panduan & Pasang Aplikasi",
