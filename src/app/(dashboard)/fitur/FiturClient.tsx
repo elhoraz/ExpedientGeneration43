@@ -53,6 +53,7 @@ interface PortalFeature {
   id: string;
   category: FeatureCategory;
   href: string;
+  bg: string;
   icon: string;
   title: string;
   shortName: string;
@@ -114,36 +115,35 @@ export default function FiturClient({
     [locale]
   );
 
-  // Curated 22 core features (zero gimmicks, zero duplicate navigation clutter)
+  // Curated 17 core features after consolidation (0 overlap, local verified photography)
   const PORTAL_FEATURES: PortalFeature[] = useMemo(
     () => [
-      // --- SOSIAL & ALUMNI (7) ---
+      // --- SOSIAL & ALUMNI (5) ---
       {
         id: "kta",
         category: "social",
         href: "/sovereign",
+        bg: "/assets/gallery/display/disp_galeri_ekspi_001.webp",
         icon: "fa-id-card",
-        title: t.fitur.kta_title,
-        shortName: pick("KTA 3D", "3D ID Card", "بطاقة 3D"),
-        desc: t.fitur.kta_desc,
+        title: pick(
+          "Kartu Alumni 3D & Pemindai QR",
+          "3D Alumni ID & QR Scanner",
+          "البطاقة ثلاثية الأبعاد وماسح QR"
+        ),
+        shortName: pick("KTA & Scan", "ID & Scan", "البطاقة والمسح"),
+        desc: pick(
+          "Identitas resmi KTA 3D interaktif, kode verifikasi QR, beserta kamera pemindai QR alumni dalam satu layar.",
+          "Interactive 3D alumni ID card, verification QR code, and live alumni QR scanner in one showcase.",
+          "بطاقة العضوية التفاعلية ثلاثية الأبعاد ورمز التحقق مع ماسح QR المدمج في واجهة واحدة."
+        ),
         btnText: t.fitur.kta_btn,
-        badge: pick("Identitas 3D", "3D ID", "هوية 3D"),
-      },
-      {
-        id: "scanner",
-        category: "social",
-        href: "/scanner",
-        icon: "fa-qrcode",
-        title: t.fitur.scanner_title,
-        shortName: t.fitur.scanner_btn,
-        desc: t.fitur.scanner_desc,
-        btnText: t.fitur.scanner_btn,
-        badge: "QR",
+        badge: pick("Identitas 3D + QR", "3D ID + QR", "هوية 3D + QR"),
       },
       {
         id: "chat",
         category: "social",
         href: "/chat",
+        bg: "/assets/gallery/display/disp_canon_012.webp",
         icon: "fa-comments",
         title: t.fitur.quick_chat_title,
         shortName: t.fitur.launcher_chat,
@@ -155,6 +155,7 @@ export default function FiturClient({
         id: "radar",
         category: "social",
         href: "/radar",
+        bg: "/assets/gallery/display/disp_rihlah_005.webp",
         icon: "fa-location-dot",
         title: t.fitur.radar_title,
         shortName: t.fitur.radar_btn,
@@ -166,16 +167,27 @@ export default function FiturClient({
         id: "event",
         category: "social",
         href: "/event",
+        bg: "/assets/gallery/display/disp_eid_adha_004.webp",
         icon: "fa-calendar-days",
-        title: t.event.title,
+        title: pick(
+          "Agenda, Tiket & Dinding Doa",
+          "Events, Pass & Prayer Wall",
+          "الفعاليات والتذاكر وحائط الدعاء"
+        ),
         shortName: t.fitur.launcher_event,
-        desc: t.event.subtitle,
+        desc: pick(
+          "Jadwal acara reuni, RSVP kehadiran, kartu Pass QR digital, serta Dinding Doa alumni dalam satu halaman.",
+          "Cohort gathering schedule, RSVP tracking, digital QR event pass, and shared alumni prayer wall.",
+          "جدول الفعاليات وتأكيد الحضور وبطاقة الدخول الرقمية QR مع حائط الدعاء المتبادل للدفعة."
+        ),
         btnText: t.fitur.launch_btn,
+        badge: pick("Acara & Doa", "Events & Prayer", "فعاليات ودعاء"),
       },
       {
         id: "birthday",
         category: "social",
         href: "/birthday",
+        bg: "/assets/gallery/display/disp_foto2mu_008.webp",
         icon: "fa-cake-candles",
         title: pick("Ulang Tahun & Doa", "Cohort Birthdays", "أعياد ميلاد الدفعة"),
         shortName: pick("Ulang Tahun", "Birthdays", "أعياد الميلاد"),
@@ -186,22 +198,13 @@ export default function FiturClient({
         ),
         btnText: pick("Lihat Kalender", "Open Calendar", "فتح التقويم"),
       },
-      {
-        id: "tarbiyah",
-        category: "social",
-        href: "/tarbiyah",
-        icon: "fa-handshake-angle",
-        title: t.fitur.tarbiyah_title,
-        shortName: t.fitur.launcher_tarbiyah,
-        desc: t.fitur.tarbiyah_desc,
-        btnText: t.fitur.tarbiyah_btn,
-      },
 
       // --- KAS & USAHA ALUMNI (2) ---
       {
         id: "baitul-maal",
         category: "kas",
         href: "/baitul-maal",
+        bg: "/assets/gallery/display/disp_canon_024.webp",
         icon: "fa-hand-holding-dollar",
         title: t.fitur.baitul_title,
         shortName: t.fitur.launcher_baitul,
@@ -213,22 +216,29 @@ export default function FiturClient({
         id: "syndicate",
         category: "kas",
         href: "/syndicate",
+        bg: "/assets/gallery/display/disp_rihlah_018.webp",
         icon: "fa-briefcase",
-        title: pick("Jejaring Bisnis Alumni", "Alumni Business Directory", "دليل مشاريع الخريجين"),
-        shortName: pick("Bisnis Alumni", "Businesses", "دليل الأعمال"),
-        desc: pick(
-          "Katalog wirausaha alumni, produk & jasa sahabat seangkatan, dan kolaborasi usaha.",
-          "Alumni entrepreneurship catalog, member businesses, and collaborative ventures.",
-          "دليل مشاريع وريادة أعمال رفقاء الدفعة والمنتجات والخدمات وفرص التعاون."
+        title: pick(
+          "Bisnis, Karir & Mentoring",
+          "Business, Career & Mentoring",
+          "الأعمال والمهن والإرشاد"
         ),
-        btnText: pick("Jelajahi Usaha", "Explore Businesses", "استعراض الأعمال"),
+        shortName: pick("Bisnis & Karir", "Business & Career", "أعمال وإرشاد"),
+        desc: pick(
+          "Direktori wirausaha alumni, katalog jasa, pencocokan mentor senior, materi kajian, dan kolaborasi usaha.",
+          "Alumni business directory, mentor matching, study materials, and entrepreneurial collaboration.",
+          "دليل مشاريع الخريجين، التوفيق مع المرشدين، المواد التربوية، وفرص التعاون التجاري."
+        ),
+        btnText: pick("Buka Direktori", "Open Hub", "فتح الدليل"),
+        badge: pick("Ekonomi + Karir", "Biz & Career", "أعمال ومهن"),
       },
 
-      // --- IBADAH & KEILMUAN (9) ---
+      // --- IBADAH & KEILMUAN (7) ---
       {
         id: "quran",
         category: "spiritual",
         href: "/quran",
+        bg: "/assets/gallery/display/disp_eid_adha_012.webp",
         icon: "fa-book-quran",
         title: pick(
           "Al-Qur'an 30 Juz & Khatam",
@@ -248,6 +258,7 @@ export default function FiturClient({
         id: "kiblat",
         category: "spiritual",
         href: "/kiblat",
+        bg: "/assets/gallery/display/disp_rihlah_029.webp",
         icon: "fa-compass",
         title: t.fitur.quick_kiblat_title,
         shortName: t.fitur.launcher_kiblat,
@@ -259,38 +270,27 @@ export default function FiturClient({
         id: "matsurat",
         category: "spiritual",
         href: "/matsurat",
+        bg: "/assets/gallery/display/disp_canon_035.webp",
         icon: "fa-hands-praying",
         title: pick(
-          "Al-Ma'tsurat Pagi & Petang",
-          "Al-Ma'tsurat Morning & Evening",
-          "أذكار المأثورات"
+          "Al-Ma'tsurat & Tasbih Digital",
+          "Al-Ma'tsurat & Digital Tasbih",
+          "المأثورات والسبحة الرقمية"
         ),
         shortName: t.fitur.launcher_matsurat,
         desc: pick(
-          "Dzikir pagi dan petang (Sughro & Kubro) dilengkapi penghitung haptic, audio, dan doa rabithah.",
-          "Morning and evening Al-Ma'tsurat dhikr with haptic counter, audio, and rabithah prayer.",
-          "أذكار الصباح والمساء (الصغرى والكبرى) مع عداد تفاعلي وتلاوة صوتية ودعاء الرابطة."
+          "Dzikir pagi-petang (Sughro & Kubro) lengkap dengan audio, doa rabithah, serta Tasbih Haptic 33/99.",
+          "Morning & evening Al-Ma'tsurat dhikr with audio alongside an interactive 33/99 haptic digital tasbih.",
+          "أذكار الصباح والمساء مع الصوت ودعاء الرابطة بالإضافة إلى سبحة رقمية تفاعلية ٣٣ و٩٩."
         ),
-        btnText: pick("Buka Al-Ma'tsurat", "Open Al-Ma'tsurat", "فتح المأثورات"),
-      },
-      {
-        id: "tasbih",
-        category: "spiritual",
-        href: "/tasbih",
-        icon: "fa-gem",
-        title: pick("Tasbih Digital Haptic", "Digital Haptic Tasbih", "السبحة الرقمية"),
-        shortName: t.fitur.launcher_tasbih,
-        desc: pick(
-          "Penghitung dzikir harian dengan getaran lembut, target 33/99, dan kumpulan wirid.",
-          "Daily dhikr counter with gentle haptic feedback, 33/99 targets, and curated wirid.",
-          "عداد أذكار يومي باهتزاز لطيف وأهداف ٣٣ و٩٩ ومجموعة أوراد مأثورة."
-        ),
-        btnText: pick("Mulai Dzikir", "Start Dhikr", "ابدأ الذكر"),
+        btnText: pick("Mulai Dzikir", "Open Dhikr", "فتح الأذكار"),
+        badge: pick("Dzikir + Tasbih", "Dhikr + Tasbih", "أذكار + سبحة"),
       },
       {
         id: "asmaul-husna",
         category: "spiritual",
         href: "/asmaul-husna",
+        bg: "/assets/gallery/display/disp_galeri_ekspi_018.webp",
         icon: "fa-certificate",
         title: pick("99 Asmaul Husna & Tadabbur", "99 Names of Allah", "أسماء الله الحسنى ٩٩"),
         shortName: t.fitur.launcher_asmaul,
@@ -305,6 +305,7 @@ export default function FiturClient({
         id: "mahfuzhat",
         category: "spiritual",
         href: "/mahfuzhat",
+        bg: "/assets/gallery/display/disp_foto2mu_022.webp",
         icon: "fa-feather-pointed",
         title: pick("Mahfuzhat & Hikmah Santri", "Mahfuzhat & Maxims", "المحفوظات والحكم"),
         shortName: t.fitur.launcher_mahfuzhat,
@@ -319,6 +320,7 @@ export default function FiturClient({
         id: "sirah",
         category: "spiritual",
         href: "/sirah",
+        bg: "/assets/gallery/display/disp_rihlah_042.webp",
         icon: "fa-map-location-dot",
         title: pick("Sirah Nabawiyah & Peta Jejak", "Prophetic Sirah & Map", "السيرة النبوية والخريطة"),
         shortName: t.fitur.launcher_sirah,
@@ -333,32 +335,20 @@ export default function FiturClient({
         id: "majlis",
         category: "spiritual",
         href: "/majlis",
+        bg: "/assets/gallery/display/disp_eid_adha_025.webp",
         icon: "fa-microphone-lines",
         title: t.fitur.majlis_title,
         shortName: t.fitur.launcher_majlis,
         desc: t.fitur.majlis_desc,
         btnText: t.fitur.majlis_btn,
       },
-      {
-        id: "multazam",
-        category: "spiritual",
-        href: "/multazam",
-        icon: "fa-kaaba",
-        title: pick("Dinding Doa & Pas Acara", "Prayer Wall & Event Pass", "حائط الدعاء وبطاقة الحضور"),
-        shortName: t.fitur.launcher_multazam,
-        desc: pick(
-          "Ruang kirim untaian doa sesama alumni beserta kartu pass digital untuk acara yang Anda hadiri.",
-          "Shared alumni prayer wall alongside your downloadable digital pass for confirmed events.",
-          "حائط ابتهالات متبادلة بين الإخوة مع بطاقة حضور رقمية للفعاليات المؤكدة."
-        ),
-        btnText: pick("Buka Dinding Doa", "Open Prayer Wall", "فتح حائط الدعاء"),
-      },
 
-      // --- MEDIA, ARSIP & UTILITAS (4) ---
+      // --- MEDIA, ARSIP & UTILITAS (3) ---
       {
         id: "photobooth",
         category: "explore",
         href: "/photobooth",
+        bg: "/assets/gallery/display/disp_foto2mu_036.webp",
         icon: "fa-camera-retro",
         title: t.fitur.photobooth_title,
         shortName: t.fitur.launcher_photobooth,
@@ -370,6 +360,7 @@ export default function FiturClient({
         id: "wasiat",
         category: "explore",
         href: "/wasiat",
+        bg: "/assets/gallery/display/disp_galeri_ekspi_045.webp",
         icon: "fa-scroll",
         title: t.fitur.wasiat_title,
         shortName: t.fitur.launcher_wasiat,
@@ -377,28 +368,24 @@ export default function FiturClient({
         btnText: t.fitur.wasiat_btn,
       },
       {
-        id: "download",
-        category: "explore",
-        href: "/download",
-        icon: "fa-mobile-screen-button",
-        title: pick("Pasang Aplikasi & APK", "Install App & APK", "تثبيت التطبيق والـ APK"),
-        shortName: pick("Unduh APK", "Install App", "تنزيل التطبيق"),
-        desc: pick(
-          "Unduh aplikasi Android (.apk) atau pasang portal web ke layar utama iPhone & PWA.",
-          "Download the Android APK or install the web portal onto iPhone & PWA home screens.",
-          "حمّل تطبيق أندرويد (APK) أو ثبّت البوابة على الشاشة الرئيسية لهواتف آيفون وأندرويد."
-        ),
-        btnText: pick("Buka Pusat Unduhan", "Open Download Center", "مركز التنزيل"),
-      },
-      {
         id: "panduan",
         category: "explore",
         href: "/panduan",
+        bg: "/assets/gallery/display/disp_canon_019.webp",
         icon: "fa-circle-question",
-        title: t.panduan.title,
-        shortName: t.fitur.launcher_panduan,
-        desc: t.panduan.subtitle,
+        title: pick(
+          "Panduan & Pasang Aplikasi",
+          "Guides & Install App",
+          "الدليل وتثبيت التطبيق"
+        ),
+        shortName: pick("Panduan & APK", "Help & App", "الدليل والتطبيق"),
+        desc: pick(
+          "Dokumentasi fitur lengkap, FAQ alumni, serta pusat unduhan APK Android & pasang aplikasi PWA.",
+          "Complete portal guides, alumni FAQ, plus Android APK & PWA installation instructions.",
+          "دليل شامل لاستخدام الميزات والأسئلة الشائعة بالإضافة إلى تثبيت تطبيق أندرويد و PWA."
+        ),
         btnText: t.fitur.panduan_btn,
+        badge: pick("Bantuan + APK", "Guide + App", "دليل + تطبيق"),
       },
     ],
     [t, pick]
@@ -521,15 +508,15 @@ export default function FiturClient({
         const rect = card.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
-        const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -5;
-        const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 5;
-        card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-2px)`;
+        const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -10;
+        const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 10;
+        card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
         card.style.transition = "none";
       };
 
       const onLeave = () => {
-        card.style.transition = "transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)";
-        card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0)";
+        card.style.transition = "transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)";
+        card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)";
       };
 
       card.addEventListener("mousemove", onMove, { passive: true });
@@ -588,7 +575,7 @@ export default function FiturClient({
               <i className="fa-solid fa-id-card"></i>
               <span>{pick("KTA 3D", "3D ID", "بطاقة 3D")}</span>
             </Link>
-            <Link href="/scanner" className="widget-action-btn secondary">
+            <Link href="/sovereign?scan=1" className="widget-action-btn secondary">
               <i className="fa-solid fa-qrcode"></i>
               <span>{pick("Pindai QR", "Scan QR", "مسح QR")}</span>
             </Link>
@@ -818,7 +805,7 @@ export default function FiturClient({
           </button>
         </form>
 
-        {/* MINI APP DRAWER (22 FITUR TERKURASI) */}
+        {/* MINI APP DRAWER (17 FITUR TERKURASI) */}
         <div className="mobile-apps-section">
           <div className="mobile-section-header">
             <h3 className="mobile-section-title">
@@ -883,12 +870,12 @@ export default function FiturClient({
       </div>
 
       {/* =========================================================================
-          2. DESKTOP VIEW: STREAMLINED EDITORIAL VAULT (> 900PX)
+          2. DESKTOP VIEW: THE SOVEREIGN 3D VAULT (> 900PX)
           ========================================================================= */}
       <div className="desktop-vault-view">
         <div className="desktop-header">
           <div className="vault-emblem">
-            <i className="fa-solid fa-cubes"></i>
+            <i className="fa-solid fa-shield-halved"></i>
           </div>
           <h1 className="desktop-title">{t.fitur.title}</h1>
           <p className="desktop-subtitle">{t.fitur.subtitle}</p>
@@ -936,33 +923,37 @@ export default function FiturClient({
           </form>
         </div>
 
-        {/* Compact Architectural Grid */}
+        {/* Cinematic 3D Vault Grid */}
         {filteredFeatures.length > 0 ? (
           <div className="cinematic-grid">
             {filteredFeatures.map((item, idx) => (
               <Link
                 key={item.id}
                 href={item.href}
-                className={`premium-card js-tilt-card desktop-card cat-${item.category}`}
+                className="premium-card js-tilt-card desktop-card"
                 ref={(el) => {
                   cardsRef.current[idx] = el;
                 }}
               >
-                <div className="card-top-row">
-                  <div className="card-icon-badge">
-                    <i className={`fa-solid ${item.icon}`} aria-hidden="true"></i>
-                  </div>
-                  {item.badge && <span className="card-badge-tag">{item.badge}</span>}
+                <div className="card-bg">
+                  <img
+                    src={item.bg}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="card-bg-img"
+                  />
                 </div>
-
+                <div className="card-glow-layer"></div>
+                {item.badge && <div className="card-badge-tag">{item.badge}</div>}
+                <i className={`fa-solid ${item.icon} card-icon`} aria-hidden="true"></i>
                 <div className="card-content">
                   <h3 className="card-title">{item.title}</h3>
                   <p className="card-desc">{item.desc}</p>
-                </div>
-
-                <div className="launch-btn">
-                  <span>{item.btnText}</span>
-                  <i className={`fa-solid ${isRTL ? "fa-arrow-left-long" : "fa-arrow-right-long"}`}></i>
+                  <div className="launch-btn">
+                    <span>{item.btnText}</span>
+                    <i className={`fa-solid ${isRTL ? "fa-arrow-left-long" : "fa-arrow-right-long"}`} aria-hidden="true"></i>
+                  </div>
                 </div>
               </Link>
             ))}

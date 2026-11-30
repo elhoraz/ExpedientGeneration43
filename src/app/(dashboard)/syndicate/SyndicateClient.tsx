@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -10,18 +11,76 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { getThemeConfig, slugify } from "@/lib/syndicate/themes";
 import "./syndicate.css";
 
+const TarbiyahClient = dynamic(() => import("../tarbiyah/TarbiyahClient"), { ssr: false });
+
+type TarbiyahSubTab = "mentor" | "tender" | "materi" | "my_requests" | "inbox";
+
 interface Props {
   initialPortofolio: any[];
   userId: string;
   viewerName?: string;
+  initialTab?: "directory" | "mentoring";
+  initialSubTab?: TarbiyahSubTab;
+  currentUser?: {
+    id: string;
+    name: string;
+    role: string;
+    avatar?: string;
+  };
+  mentors?: any[];
+  tenders?: any[];
+  sentRequests?: any[];
+  incomingRequests?: any[];
+  initialMateri?: any[];
 }
 
-export default function SyndicateClient({ initialPortofolio, userId, viewerName = "Rekan Alumni" }: Props) {
+export default function SyndicateClient({
+  initialPortofolio,
+  userId,
+  viewerName = "Rekan Alumni",
+  initialTab = "directory",
+  initialSubTab = "mentor",
+  currentUser,
+  mentors = [],
+  tenders = [],
+  sentRequests = [],
+  incomingRequests = [],
+  initialMateri = [],
+}: Props) {
   const { t, locale } = useLanguage();
+  const [activeMode, setActiveMode] = useState<"directory" | "mentoring">(initialTab);
   const [portofolio, setPortofolio] = useState<any[]>(initialPortofolio);
   const [filter, setFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const { showConfirm, showAlert } = useConfirm();
+
+  useEffect(() => {
+    setActiveMode(initialTab);
+  }, [initialTab]);
+
+  const pendingIncomingCount = useMemo(
+    () => incomingRequests.filter((r: any) => r.status === "Pending").length,
+    [incomingRequests]
+  );
+
+  const handleModeSwitch = (mode: "directory" | "mentoring") => {
+    setActiveMode(mode);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (mode === "mentoring") {
+        url.searchParams.set("tab", "mentoring");
+      } else {
+        url.searchParams.delete("tab");
+      }
+      window.history.replaceState(null, "", url.pathname + url.search);
+    }
+  };
+
+  const resolvedUser = currentUser || {
+    id: userId,
+    name: viewerName,
+    role: "member",
+  };
 
   const handleFilter = (cat: string) => setFilter(cat);
 
@@ -93,10 +152,66 @@ export default function SyndicateClient({ initialPortofolio, userId, viewerName 
 
       {/* Header Section */}
       <div className="syndicate-header">
-        <h1 className="syndicate-title">{t.syndicate.title}</h1>
-        <p className="syndicate-subtitle">{t.syndicate.subtitle}</p>
+        <h1 className="syndicate-title">
+          {activeMode === "mentoring" ? t.tarbiyah.title : t.syndicate.title}
+        </h1>
+        <p className="syndicate-subtitle">
+          {activeMode === "mentoring" ? t.tarbiyah.subtitle : t.syndicate.subtitle}
+        </p>
       </div>
 
+      {/* Mode Switcher: Direktori Usaha vs Mentoring & Karir */}
+      <div className="syndicate-mode-tabs" role="tablist" aria-label="Syndicate & Career Navigation">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === "directory"}
+          className={`syndicate-mode-btn ${activeMode === "directory" ? "active" : ""}`}
+          onClick={() => handleModeSwitch("directory")}
+        >
+          <i className="fa-solid fa-store" aria-hidden="true"></i>
+          <span>
+            {locale === "ar"
+              ? "دليل الأعمال"
+              : locale === "en"
+              ? "Business Directory"
+              : "Direktori Usaha"}
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === "mentoring"}
+          className={`syndicate-mode-btn ${activeMode === "mentoring" ? "active" : ""}`}
+          onClick={() => handleModeSwitch("mentoring")}
+        >
+          <i className="fa-solid fa-user-graduate" aria-hidden="true"></i>
+          <span>
+            {locale === "ar"
+              ? "الإرشاد والمهن"
+              : locale === "en"
+              ? "Mentoring & Career"
+              : "Mentoring & Karir"}
+          </span>
+          {pendingIncomingCount > 0 && (
+            <span className="syndicate-mode-badge">{pendingIncomingCount}</span>
+          )}
+        </button>
+      </div>
+
+      {activeMode === "mentoring" ? (
+        <TarbiyahClient
+          embedded
+          initialSubTab={initialSubTab}
+          currentUser={resolvedUser}
+          mentors={mentors}
+          tenders={tenders}
+          sentRequests={sentRequests}
+          incomingRequests={incomingRequests}
+          initialMateri={initialMateri}
+        />
+      ) : (
+        <>
       {/* Search Bar */}
       <div className="syndicate-search-container">
         <div className="syndicate-search-box">
@@ -359,6 +474,8 @@ export default function SyndicateClient({ initialPortofolio, userId, viewerName 
           })
         )}
       </div>
+        </>
+      )}
       </div>
     </div>
   );

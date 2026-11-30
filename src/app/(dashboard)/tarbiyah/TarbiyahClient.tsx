@@ -67,6 +67,8 @@ export default function TarbiyahClient({
   sentRequests,
   incomingRequests,
   initialMateri,
+  embedded = false,
+  initialSubTab = "mentor",
 }: {
   currentUser: CurrentUser;
   mentors: Mentor[];
@@ -74,16 +76,23 @@ export default function TarbiyahClient({
   sentRequests: RequestItem[];
   incomingRequests: RequestItem[];
   initialMateri: Materi[];
+  embedded?: boolean;
+  initialSubTab?: "mentor" | "tender" | "materi" | "my_requests" | "inbox";
 }) {
   const { t, locale } = useLanguage();
   // CSS Scoping: body class untuk isolasi CSS halaman ini
   useEffect(() => {
+    if (embedded) return;
     document.body.classList.add('page-tarbiyah');
     return () => { document.body.classList.remove('page-tarbiyah'); };
-  }, []);
+  }, [embedded]);
 
   // Navigation
-  const [activeTab, setActiveTab] = useState<"mentor" | "tender" | "materi" | "my_requests" | "inbox">("mentor");
+  const [activeTab, setActiveTab] = useState<"mentor" | "tender" | "materi" | "my_requests" | "inbox">(initialSubTab);
+
+  useEffect(() => {
+    setActiveTab(initialSubTab);
+  }, [initialSubTab]);
   
   // Data States
   const [localSentRequests, setLocalSentRequests] = useState<RequestItem[]>(sentRequests);
@@ -364,14 +373,16 @@ export default function TarbiyahClient({
   const pendingIncomingCount = localIncomingRequests.filter(r => r.status === "Pending").length;
 
   return (
-    <div className="tarbiyah-page-wrapper">
+    <div className={`tarbiyah-page-wrapper ${embedded ? "embedded" : ""}`}>
       <div className="tarbiyah-wrapper">
 
         {/* HEADER */}
-        <div className="header-titles">
-          <h1 className="tarbiyah-title">{t.tarbiyah.title}</h1>
-          <p className="tarbiyah-subtitle">{t.tarbiyah.subtitle}</p>
-        </div>
+        {!embedded && (
+          <div className="header-titles">
+            <h1 className="tarbiyah-title">{t.tarbiyah.title}</h1>
+            <p className="tarbiyah-subtitle">{t.tarbiyah.subtitle}</p>
+          </div>
+        )}
 
         {/* 5 MAIN NAVIGATION TABS */}
         <div className="nexus-tabs-bar">

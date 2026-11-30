@@ -29,6 +29,17 @@
   scrollbar-color: rgba(212, 175, 55, 0.4) transparent;
 }
 
+.download-page-scroll-container.embedded {
+  position: relative;
+  inset: auto;
+  height: auto;
+  max-width: 100%;
+  background: transparent;
+  overflow: visible !important;
+  z-index: 1;
+  padding: 0 0 2rem 0;
+}
+
 .download-page-scroll-container::-webkit-scrollbar {
   width: 7px;
 }

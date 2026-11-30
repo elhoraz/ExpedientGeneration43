@@ -1,10 +1,15 @@
 import MatsuratClient from "./MatsuratClient";
 
 export const metadata = {
-  title: "Al-Ma’tsurat Digital - Expedient Generation 43",
-  description: "Dzikir Pagi dan Petang otentik Al-Ma'tsurat (Sughro & Kubro) dengan penghitung haptic tasbih interaktif, audio tilawah, dan doa ikatan hati Rabithah alumni.",
+  title: "Al-Ma'tsurat & Tasbih Digital | Expedient",
 };
 
-export default function MatsuratPage() {
-  return <MatsuratClient />;
+export default async function MatsuratPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const initialTab = params?.tab === "tasbih" ? "tasbih" : "matsurat";
+  return <MatsuratClient initialTab={initialTab} />;
 }

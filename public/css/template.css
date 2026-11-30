@@ -1296,7 +1296,7 @@ img.skeleton-shimmer {
 }
 .sk-fitur-bento-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .sk-fitur-apps-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.sk-fitur-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.sk-fitur-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 32px; }
 
 /* Direktori Responsive Grid & Header (matches direktori.css breakpoints) */
 .sk-direktori-header { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }

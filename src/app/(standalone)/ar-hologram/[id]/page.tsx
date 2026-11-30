@@ -266,7 +266,7 @@ export default function AlumniCardPreviewPage() {
           <p className="card3d-meta" style={{ marginBottom: "18px" }}>
             {locale === "ar" ? "تعذر العثور على بطاقة هذا الخريج." : locale === "en" ? "Could not locate an alumni record for this code." : "Kartu alumni untuk kode ini tidak ditemukan."}
           </p>
-          <Link href="/scanner" className="card3d-btn card3d-btn-primary">
+          <Link href="/sovereign?scan=1" className="card3d-btn card3d-btn-primary">
             <i className="fa-solid fa-qrcode" aria-hidden="true"></i>
             <span>{locale === "ar" ? "الماسح الضوئي" : locale === "en" ? "Open Scanner" : "Pindai Ulang"}</span>
           </Link>

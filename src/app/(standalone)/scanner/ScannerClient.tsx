@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
-export default function ScannerClient() {
+export default function ScannerClient({ onClose }: { onClose?: () => void } = {}) {
   const { locale, dir, isRTL } = useLanguage();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [cameraState, setCameraState] = useState<"requesting" | "active" | "error">("requesting");
@@ -135,6 +135,7 @@ export default function ScannerClient() {
         .scanner-wrapper {
           position: fixed;
           inset: 0;
+          z-index: 9500;
           width: 100%;
           height: 100dvh;
           display: flex;
@@ -325,10 +326,17 @@ export default function ScannerClient() {
       <div className="scanner-scrim" aria-hidden="true"></div>
 
       <div className="scanner-topbar">
-        <Link href="/fitur" className="scanner-close">
-          <i className={`fa-solid ${isRTL ? "fa-arrow-right" : "fa-arrow-left"}`} aria-hidden="true"></i>
-          <span>{locale === "ar" ? "إغلاق الماسح" : locale === "en" ? "Close Scanner" : "Tutup Pemindai"}</span>
-        </Link>
+        {onClose ? (
+          <button type="button" onClick={onClose} className="scanner-close">
+            <i className={`fa-solid ${isRTL ? "fa-arrow-right" : "fa-arrow-left"}`} aria-hidden="true"></i>
+            <span>{locale === "ar" ? "إغلاق الماسح" : locale === "en" ? "Close Scanner" : "Tutup Pemindai"}</span>
+          </button>
+        ) : (
+          <Link href="/fitur" className="scanner-close">
+            <i className={`fa-solid ${isRTL ? "fa-arrow-right" : "fa-arrow-left"}`} aria-hidden="true"></i>
+            <span>{locale === "ar" ? "إغلاق الماسح" : locale === "en" ? "Close Scanner" : "Tutup Pemindai"}</span>
+          </Link>
+        )}
       </div>
 
       <div className="scanner-content">

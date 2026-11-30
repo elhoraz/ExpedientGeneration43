@@ -1,11 +1,9 @@
-import ScannerClient from "./ScannerClient";
+import { redirect } from "next/navigation";
 
 export const metadata = {
   title: "Pemindai QR Alumni - Expedient 43",
 };
 
 export default function ScannerPage() {
-  return (
-    <ScannerClient />
-  );
+  redirect("/sovereign?scan=1");
 }

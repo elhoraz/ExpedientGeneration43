@@ -16,6 +16,12 @@
     overflow-x: hidden;
 }
 
+.tasbih-page-wrapper.embedded {
+    min-height: auto;
+    padding: 4px 0 32px 0;
+    overflow-x: visible;
+}
+
 .tasbih-bg-ambient {
     display: none;
 }

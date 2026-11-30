@@ -32,6 +32,11 @@
   gap: 25px;
 }
 
+.tarbiyah-page-wrapper.embedded .tarbiyah-wrapper {
+  max-width: 100%;
+  padding: 4px 0 40px 0;
+}
+
 .tarbiyah-page-wrapper .btn-back {
   display: inline-flex;
   align-items: center;

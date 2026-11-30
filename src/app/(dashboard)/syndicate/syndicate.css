@@ -2273,3 +2273,77 @@ select.syndicate-select option {
     align-self: center;
   }
 }
+
+/* Integrated Mode Switcher (Direktori Usaha vs Mentoring & Karir) */
+.syndicate-mode-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 24px;
+  padding: 6px;
+  border-radius: 999px;
+  background-color: var(--biz-surface);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+:root[data-theme="light"] .syndicate-mode-tabs {
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.syndicate-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--biz-text-secondary);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.syndicate-mode-btn:hover {
+  color: var(--biz-text-primary);
+}
+
+.syndicate-mode-btn.active {
+  background-color: var(--biz-accent);
+  color: var(--biz-accent-ink);
+  font-weight: 700;
+}
+
+.syndicate-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+@media (max-width: 560px) {
+  .syndicate-mode-tabs {
+    width: 100%;
+    border-radius: 16px;
+  }
+
+  .syndicate-mode-btn {
+    flex: 1 1 auto;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+}

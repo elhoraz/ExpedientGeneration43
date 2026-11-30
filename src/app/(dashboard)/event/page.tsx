@@ -3,10 +3,14 @@ import { redirect } from "next/navigation";
 import EventClient from "./EventClient";
 
 export const metadata = {
-  title: "Agenda & Eksibisi Expedient",
+  title: "Agenda, Tiket & Dinding Doa - Expedient 43",
 };
 
-export default async function EventsPage() {
+export default async function EventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const supabase = await createClient();
 
   const {
@@ -17,11 +21,14 @@ export default async function EventsPage() {
     return redirect("/login");
   }
 
-  // Handle missing tables gracefully
+  const params = await searchParams;
+  const initialTab: "agenda" | "doa" = params?.tab === "doa" ? "doa" : "agenda";
+
   let eventsWithStats: any[] = [];
+  let prayers: any[] = [];
 
   try {
-    const [{ data: events, error }, { data: rsvps }] = await Promise.all([
+    const [{ data: events, error }, { data: rsvps }, { data: prayersData }] = await Promise.all([
       supabase
         .from("events")
         .select(`
@@ -35,32 +42,45 @@ export default async function EventsPage() {
         `)
         .order("event_date", { ascending: true }),
       supabase.from("event_rsvps").select("event_id, user_id, status"),
+      supabase
+        .from("prayers")
+        .select("id, prayer_text, status, created_at")
+        .order("created_at", { ascending: false }),
     ]);
 
     if (error) throw error;
 
     if (events) {
-      eventsWithStats = events.map(ev => {
-        const eventRsvps = (rsvps || []).filter(r => r.event_id === ev.id);
-        const myRsvp = eventRsvps.find(r => r.user_id === user.id)?.status || null;
-        
+      eventsWithStats = events.map((ev) => {
+        const eventRsvps = (rsvps || []).filter((r) => r.event_id === ev.id);
+        const myRsvp = eventRsvps.find((r) => r.user_id === user.id)?.status || null;
+
         const stats = {
-          Hadir: eventRsvps.filter(r => r.status === "Hadir").length,
-          Tentatif: eventRsvps.filter(r => r.status === "Tentatif").length,
-          Tidak: eventRsvps.filter(r => r.status === "Tidak Hadir").length,
+          Hadir: eventRsvps.filter((r) => r.status === "Hadir").length,
+          Tentatif: eventRsvps.filter((r) => r.status === "Tentatif").length,
+          Tidak: eventRsvps.filter((r) => r.status === "Tidak Hadir").length,
         };
 
         return {
           ...ev,
           creator_name: (ev.profiles as any)?.nama_panggilan || "Unknown",
           stats,
-          my_rsvp: myRsvp
+          my_rsvp: myRsvp,
         };
       });
     }
+
+    prayers = prayersData || [];
   } catch (err) {
-    console.warn("Events table might not exist yet:", err);
+    console.warn("Events/prayers table notice:", err);
   }
 
-  return <EventClient initialEvents={eventsWithStats} userId={user.id} />;
+  return (
+    <EventClient
+      initialEvents={eventsWithStats}
+      initialPrayers={prayers}
+      initialTab={initialTab}
+      userId={user.id}
+    />
+  );
 }

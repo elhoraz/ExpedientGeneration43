@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageGuide } from "@/data/guideData";
@@ -8,6 +9,10 @@ import { getLocalizedCategories, getLocalizedGuides, GuideLocale } from "@/data/
 import PageGuideModal from "@/components/guide/PageGuideModal";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import "./panduan.css";
+
+const DownloadClient = dynamic(() => import("@/app/(standalone)/download/DownloadClient"), {
+  ssr: false,
+});
 
 const GENERAL_FAQS_I18N = {
   id: [
@@ -21,7 +26,7 @@ const GENERAL_FAQS_I18N = {
     },
     {
       q: "Bagaimana cara memasang aplikasi ini di layar utama ponsel (Homescreen)?",
-      a: "Buka menu 'Fitur' lalu pilih 'Pusat Unduhan (Download)'. Di Android Chrome, tekan tombol 'Pasang Aplikasi'. Di iPhone Safari, tekan tombol Share (ikon kotak panah ke atas) lalu pilih 'Add to Home Screen' (Tambah ke Layar Utama).",
+      a: "Tekan tab 'Pasang Aplikasi (APK & PWA)' di bagian atas halaman Panduan ini. Di Android Anda bisa langsung mengunduh APK resmi atau lewat Chrome > Pasang Aplikasi. Di iPhone Safari, tekan ikon Share lalu pilih 'Add to Home Screen'.",
     },
     {
       q: "Bagaimana cara mengunduh Kartu Tanda Anggota (KTA 3D)?",
@@ -78,13 +83,35 @@ const GENERAL_FAQS_I18N = {
   ],
 };
 
-export default function PanduanClient() {
+export default function PanduanClient({
+  initialTab = "panduan",
+}: {
+  initialTab?: "panduan" | "install";
+} = {}) {
   const router = useRouter();
   const { t, locale } = useLanguage();
+  const [activeTab, setActiveTab] = useState<"panduan" | "install">(initialTab);
   const [selectedCategory, setSelectedCategory] = useState<string>("semua");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeModalGuide, setActiveModalGuide] = useState<PageGuide | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  const handleTabSwitch = (nextTab: "panduan" | "install") => {
+    setActiveTab(nextTab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextTab === "install") {
+        url.searchParams.set("tab", "install");
+      } else {
+        url.searchParams.delete("tab");
+      }
+      window.history.replaceState(null, "", url.pathname + url.search);
+    }
+  };
 
   // Localized Categories
   const categoriesLocalized = useMemo(() => {
@@ -143,29 +170,71 @@ export default function PanduanClient() {
           {t.panduan.subtitle}
         </p>
 
-        {/* Live Search Bar */}
-        <div className="panduan-search-wrapper">
-          <i className="fa-solid fa-magnifying-glass panduan-search-icon"></i>
-          <input
-            type="text"
-            className="panduan-search-input"
-            placeholder={t.panduan.search_placeholder}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              className="panduan-search-clear"
-              onClick={() => setSearchQuery("")}
-              title={t.common.close}
-            >
-              <i className="fa-solid fa-circle-xmark"></i>
-            </button>
-          )}
+        {/* Integrated Section Switcher */}
+        <div className="panduan-mode-tabs" role="tablist" aria-label="Panduan & Pasang Aplikasi">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "panduan"}
+            className={`panduan-mode-btn ${activeTab === "panduan" ? "active" : ""}`}
+            onClick={() => handleTabSwitch("panduan")}
+          >
+            <i className="fa-solid fa-book-open" aria-hidden="true"></i>
+            <span>
+              {locale === "ar"
+                ? "الدليل والأسئلة"
+                : locale === "en"
+                ? "Guides & FAQ"
+                : "Pusat Panduan & FAQ"}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "install"}
+            className={`panduan-mode-btn ${activeTab === "install" ? "active" : ""}`}
+            onClick={() => handleTabSwitch("install")}
+          >
+            <i className="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+            <span>
+              {locale === "ar"
+                ? "تثبيت التطبيق (APK & PWA)"
+                : locale === "en"
+                ? "Install App (APK & PWA)"
+                : "Pasang Aplikasi (APK & PWA)"}
+            </span>
+          </button>
         </div>
+
+        {/* Live Search Bar */}
+        {activeTab === "panduan" && (
+          <div className="panduan-search-wrapper">
+            <i className="fa-solid fa-magnifying-glass panduan-search-icon"></i>
+            <input
+              type="text"
+              className="panduan-search-input"
+              placeholder={t.panduan.search_placeholder}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="panduan-search-clear"
+                onClick={() => setSearchQuery("")}
+                title={t.common.close}
+              >
+                <i className="fa-solid fa-circle-xmark"></i>
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
+      {activeTab === "install" ? (
+        <DownloadClient embedded />
+      ) : (
+        <>
       {/* 2. RESTART TOUR BANNER */}
       <div className="panduan-quick-banner">
         <div className="quick-banner-content">
@@ -305,6 +374,8 @@ export default function PanduanClient() {
           })}
         </div>
       </section>
+        </>
+      )}
 
       {/* Modal Popup jika kartu panduan ditekan */}
       <PageGuideModal

@@ -226,7 +226,7 @@ export default function MobileDrawer({ isOpen, onClose, activeSection = "beranda
                 </div>
               </Link>
 
-              <Link href="/tasbih" className="drawer-feature-card" onClick={onClose}>
+              <Link href="/matsurat?tab=tasbih" className="drawer-feature-card" onClick={onClose}>
                 <div className="drawer-feat-icon icon-purple">
                   <i className="fa-solid fa-gem"></i>
                 </div>

@@ -7,7 +7,7 @@ import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import "./download.css";
 
-export default function DownloadClient() {
+export default function DownloadClient({ embedded = false }: { embedded?: boolean }) {
   const { t, isRTL: isRtl, dir, locale } = useLanguage();
   const [activeGuideTab, setActiveGuideTab] = useState<"android" | "ios" | "pwa">("android");
   const [activeIosMethod, setActiveIosMethod] = useState<"safari" | "ipa">("safari");
@@ -29,7 +29,7 @@ export default function DownloadClient() {
   return (
     <div
       dir={dir}
-      className="download-page-scroll-container"
+      className={`download-page-scroll-container ${embedded ? "embedded" : ""}`}
       style={{
         fontFamily: isRtl
           ? "var(--font-amiri, serif), var(--font-inter, sans-serif)"
@@ -38,37 +38,39 @@ export default function DownloadClient() {
     >
       <div className="download-main-card">
         {/* Top Bar with Back Button, Theme Toggle & Language Switcher */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "1.75rem",
-            flexWrap: "wrap",
-            gap: "1rem",
-          }}
-        >
-          <Link
-            href="/"
-            className="download-top-link"
+        {!embedded && (
+          <div
             style={{
-              display: "inline-flex",
+              display: "flex",
+              justifyContent: "space-between",
               alignItems: "center",
-              gap: "8px",
-              textDecoration: "none",
-              fontSize: "0.9rem",
-              fontWeight: 500,
+              marginBottom: "1.75rem",
+              flexWrap: "wrap",
+              gap: "1rem",
             }}
           >
-            <i className={`fa-solid ${isRtl ? "fa-arrow-right" : "fa-arrow-left"}`} />
-            <span>{t.download_center.back_home}</span>
-          </Link>
+            <Link
+              href="/"
+              className="download-top-link"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                textDecoration: "none",
+                fontSize: "0.9rem",
+                fontWeight: 500,
+              }}
+            >
+              <i className={`fa-solid ${isRtl ? "fa-arrow-right" : "fa-arrow-left"}`} />
+              <span>{t.download_center.back_home}</span>
+            </Link>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-            <ThemeToggle />
-            <LanguageSwitcher variant="pill" />
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              <ThemeToggle />
+              <LanguageSwitcher variant="pill" />
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: "2.5rem" }}>
@@ -1069,50 +1071,52 @@ export default function DownloadClient() {
         </div>
 
         {/* Footer Navigation */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "1rem",
-            borderTop: "1px solid var(--glass-border, rgba(255, 255, 255, 0.1))",
-            paddingTop: "1.5rem",
-          }}
-        >
-          <Link
-            href="/"
-            className="download-top-link"
+        {!embedded && (
+          <div
             style={{
-              textDecoration: "none",
-              fontSize: "0.88rem",
-              display: "inline-flex",
+              display: "flex",
+              justifyContent: "space-between",
               alignItems: "center",
-              gap: "6px",
+              flexWrap: "wrap",
+              gap: "1rem",
+              borderTop: "1px solid var(--glass-border, rgba(255, 255, 255, 0.1))",
+              paddingTop: "1.5rem",
             }}
           >
-            <i className={`fa-solid ${isRtl ? "fa-arrow-right" : "fa-arrow-left"}`} /> {t.download_center.back_home}
-          </Link>
-
-          <div style={{ display: "flex", gap: "1rem" }}>
             <Link
-              href="/login"
+              href="/"
+              className="download-top-link"
               style={{
-                color: "var(--gold-main, #d4af37)",
                 textDecoration: "none",
                 fontSize: "0.88rem",
-                fontWeight: 600,
                 display: "inline-flex",
                 alignItems: "center",
-                minHeight: "44px",
-                padding: "0 8px",
                 gap: "6px",
               }}
             >
-              {t.download_center.btn_login} <i className={`fa-solid ${isRtl ? "fa-arrow-left" : "fa-arrow-right"}`} />
+              <i className={`fa-solid ${isRtl ? "fa-arrow-right" : "fa-arrow-left"}`} /> {t.download_center.back_home}
             </Link>
+
+            <div style={{ display: "flex", gap: "1rem" }}>
+              <Link
+                href="/login"
+                style={{
+                  color: "var(--gold-main, #d4af37)",
+                  textDecoration: "none",
+                  fontSize: "0.88rem",
+                  fontWeight: 600,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: "44px",
+                  padding: "0 8px",
+                  gap: "6px",
+                }}
+              >
+                {t.download_center.btn_login} <i className={`fa-solid ${isRtl ? "fa-arrow-left" : "fa-arrow-right"}`} />
+              </Link>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

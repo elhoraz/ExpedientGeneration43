@@ -128,7 +128,7 @@ const DZIKIR_I18N: Record<
 
 const TOTAL_BEADS = 33;
 
-export default function TasbihClient() {
+export default function TasbihClient({ embedded = false }: { embedded?: boolean }) {
   const { t, locale } = useLanguage();
   const [selectedDzikir, setSelectedDzikir] = useState<DzikirItem>(DZIKIR_LIST[0]);
   const [count, setCount] = useState<number>(0);
@@ -459,18 +459,20 @@ export default function TasbihClient() {
   const activeBeadIndex = count % TOTAL_BEADS;
 
   return (
-    <div className="tasbih-page-wrapper">
+    <div className={`tasbih-page-wrapper ${embedded ? "embedded" : ""}`}>
       <div className="tasbih-bg-ambient"></div>
 
       <div className="tasbih-container">
 
         {/* Header */}
-        <div className="tasbih-header-box">
-          <div className="tasbih-badge-sup">
-            <i className="fa-solid fa-gem"></i> {locale === "ar" ? "سبحة اللؤلؤ بالاهتزاز اللمسي" : locale === "en" ? "Haptic Pearl Tasbih" : "Tasbih Mutiara Haptic"}
+        {!embedded && (
+          <div className="tasbih-header-box">
+            <div className="tasbih-badge-sup">
+              <i className="fa-solid fa-gem"></i> {locale === "ar" ? "سبحة اللؤلؤ بالاهتزاز اللمسي" : locale === "en" ? "Haptic Pearl Tasbih" : "Tasbih Mutiara Haptic"}
+            </div>
+            <h1 className="tasbih-title">{t.tasbih.title}</h1>
           </div>
-          <h1 className="tasbih-title">{t.tasbih.title}</h1>
-        </div>
+        )}
 
         {/* Dzikir Selection Scroll */}
         <div className="tasbih-dzikir-scroll">

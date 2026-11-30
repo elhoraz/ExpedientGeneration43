@@ -63,7 +63,7 @@
       "name": "The Vault",
       "short_name": "Wasiat",
       "description": "Akses dokumen rahasia",
-      "url": "/fitur/wasiat_vault",
+      "url": "/wasiat",
       "icons": [{ "src": "/images/icon-192.webp", "sizes": "192x192", "type": "image/webp" }]
     }
   ]

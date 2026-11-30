@@ -30,6 +30,10 @@ const SovereignThreeScene = dynamic(() => import("./SovereignThreeScene"), {
   ),
 });
 
+const ScannerClient = dynamic(() => import("../(standalone)/scanner/ScannerClient"), {
+  ssr: false,
+});
+
 export interface SovereignUser {
   id: string;
   nama_lengkap: string;
@@ -52,6 +56,7 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isLightMode, setIsLightMode] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [shareState, setShareState] = useState<"idle" | "sharing" | "shared">("idle");
   const [isExporting, setIsExporting] = useState(false);
@@ -72,8 +77,14 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
   const verificationUrl = `${originUrl}/dossier/${user.id}`;
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.location.origin) {
-      setOriginUrl(window.location.origin);
+    if (typeof window !== "undefined") {
+      if (window.location.origin) {
+        setOriginUrl(window.location.origin);
+      }
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("scan") === "1") {
+        setShowScanner(true);
+      }
     }
 
     const savedMode = localStorage.getItem("sovereign_chosen_mode") as "lite" | "3d" | null;
@@ -1115,6 +1126,15 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
 
           <button
             type="button"
+            onClick={() => setShowScanner(true)}
+            className="sovereign-dock-btn is-tinted"
+          >
+            <i className="fa-solid fa-camera" aria-hidden="true" />
+            <span>{locale === "ar" ? "ماسح QR" : locale === "en" ? "Scan QR" : "Pindai QR"}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleCopyId}
             className={`sovereign-dock-btn ${copiedId ? "is-copied" : "is-tinted"}`}
           >
@@ -1253,6 +1273,22 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Integrated QR Scanner Overlay */}
+      {showScanner && (
+        <ScannerClient
+          onClose={() => {
+            setShowScanner(false);
+            if (typeof window !== "undefined") {
+              const url = new URL(window.location.href);
+              if (url.searchParams.has("scan")) {
+                url.searchParams.delete("scan");
+                window.history.replaceState(null, "", url.pathname + url.search);
+              }
+            }
+          }}
+        />
       )}
     </div>
   );

@@ -117,28 +117,29 @@ export function FiturSkeleton() {
 
       {/* DESKTOP > 900px: .desktop-vault-view */}
       <div className="sk-fitur-desktop">
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24, gap: 10 }}>
-          <Skeleton width={52} height={52} borderRadius={26} />
-          <Skeleton width={260} height={34} borderRadius={10} />
-          <Skeleton width={400} height={15} borderRadius={6} />
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 38, gap: 14 }}>
+          <Skeleton width={58} height={58} borderRadius={29} />
+          <Skeleton width={280} height={38} borderRadius={10} />
+          <Skeleton width={420} height={15} borderRadius={6} />
           <div style={{ marginTop: 10 }}>
             <SkChipRow widths={[110, 120, 105, 130, 115]} />
           </div>
+          <Skeleton pill width="min(440px, 100%)" height={44} />
         </div>
 
         <div className="sk-fitur-grid">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <div key={i} className="skeleton-card" style={{ padding: 22, height: 196, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="skeleton-card" style={{ padding: 28, height: 360, borderRadius: 24, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <Skeleton width={44} height={44} borderRadius={12} />
-                <Skeleton pill width={78} height={22} />
+                <Skeleton pill width={96} height={26} />
+                <Skeleton width={38} height={38} borderRadius={12} />
               </div>
               <div>
-                <Skeleton width="72%" height={18} borderRadius={6} style={{ marginBottom: 8 }} />
-                <Skeleton width="100%" height={12} borderRadius={5} style={{ marginBottom: 6 }} />
-                <Skeleton width="82%" height={12} borderRadius={5} />
+                <Skeleton width="75%" height={24} borderRadius={8} style={{ marginBottom: 10 }} />
+                <Skeleton width="100%" height={13} borderRadius={5} style={{ marginBottom: 6 }} />
+                <Skeleton width="84%" height={13} borderRadius={5} style={{ marginBottom: 18 }} />
+                <Skeleton width={118} height={14} borderRadius={4} />
               </div>
-              <Skeleton width={96} height={14} borderRadius={4} />
             </div>
           ))}
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useConfirm } from "@/components/layout/AegisConfirm";
 import {
@@ -11,9 +12,33 @@ import {
 } from "@/lib/data/matsuratData";
 import "./matsurat.css";
 
-export default function MatsuratClient() {
+const TasbihClient = dynamic(() => import("../tasbih/TasbihClient"), { ssr: false });
+
+export default function MatsuratClient({
+  initialTab = "matsurat",
+}: {
+  initialTab?: "matsurat" | "tasbih";
+}) {
   const { t, locale } = useLanguage();
   const { showConfirm } = useConfirm();
+  const [activeSection, setActiveSection] = useState<"matsurat" | "tasbih">(initialTab);
+
+  useEffect(() => {
+    setActiveSection(initialTab);
+  }, [initialTab]);
+
+  const handleSectionSwitch = (next: "matsurat" | "tasbih") => {
+    setActiveSection(next);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (next === "tasbih") {
+        url.searchParams.set("tab", "tasbih");
+      } else {
+        url.searchParams.delete("tab");
+      }
+      window.history.replaceState(null, "", url.pathname + url.search);
+    }
+  };
   // 1. Inisialisasi waktu otomatis (Pagi: 04.00 - 15.00, Petang: 15.00 - 04.00)
   const [time, setTime] = useState<MatsuratTime>(() => {
     if (typeof window !== "undefined") {
@@ -370,15 +395,70 @@ export default function MatsuratClient() {
         {/* Header Title & Badge */}
         <div className="matsurat-header">
           <div className="matsurat-title-badge">
-            <i className={`fa-solid ${time === "pagi" ? "fa-sun" : "fa-moon"}`}></i>
-            &nbsp;{t.matsurat.badge}
+            <i className={`fa-solid ${activeSection === "tasbih" ? "fa-gem" : time === "pagi" ? "fa-sun" : "fa-moon"}`}></i>
+            &nbsp;
+            {activeSection === "tasbih"
+              ? locale === "ar"
+                ? "سبحة اللؤلؤ بالاهتزاز اللمسي"
+                : locale === "en"
+                ? "Haptic Pearl Tasbih"
+                : "Tasbih Mutiara Haptic"
+              : t.matsurat.badge}
           </div>
-          <h1 className="matsurat-title">{t.matsurat.title}</h1>
+          <h1 className="matsurat-title">
+            {activeSection === "tasbih" ? t.tasbih.title : t.matsurat.title}
+          </h1>
           <p className="matsurat-subtitle">
-            {t.matsurat.subtitle}
+            {activeSection === "tasbih"
+              ? locale === "ar"
+                ? "عداد تسبيح رقمي تفاعلي مع مزامنة سحابية وحفظ تلقائي."
+                : locale === "en"
+                ? "Interactive digital tasbih counter with haptic feedback and cloud sync."
+                : "Penghitung tasbih digital interaktif dengan umpan balik haptik & sinkronisasi otomatis."
+              : t.matsurat.subtitle}
           </p>
         </div>
 
+        {/* Mode Switcher: Al-Ma'tsurat vs Tasbih Digital */}
+        <div className="matsurat-mode-tabs" role="tablist" aria-label="Dzikir & Tasbih Switcher">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === "matsurat"}
+            className={`matsurat-mode-btn ${activeSection === "matsurat" ? "active" : ""}`}
+            onClick={() => handleSectionSwitch("matsurat")}
+          >
+            <i className="fa-solid fa-sun" aria-hidden="true"></i>
+            <span>
+              {locale === "ar"
+                ? "المأثورات"
+                : locale === "en"
+                ? "Al-Ma'tsurat"
+                : "Al-Ma'tsurat"}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === "tasbih"}
+            className={`matsurat-mode-btn ${activeSection === "tasbih" ? "active" : ""}`}
+            onClick={() => handleSectionSwitch("tasbih")}
+          >
+            <i className="fa-solid fa-ring" aria-hidden="true"></i>
+            <span>
+              {locale === "ar"
+                ? "السبحة الرقمية"
+                : locale === "en"
+                ? "Digital Tasbih"
+                : "Tasbih Digital"}
+            </span>
+          </button>
+        </div>
+
+        {activeSection === "tasbih" ? (
+          <TasbihClient embedded />
+        ) : (
+          <>
         {/* Top Control Toolbar */}
         <div className="matsurat-toolbar">
           <div className="matsurat-toolbar-row">
@@ -793,6 +873,8 @@ export default function MatsuratClient() {
               {locale === "ar" ? "إعادة الذكر" : locale === "en" ? "Restart Dhikr" : "Mulai Ulang Dzikir"}
             </button>
           </div>
+        )}
+          </>
         )}
 
       </div>

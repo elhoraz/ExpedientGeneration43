@@ -179,7 +179,7 @@ export const PAGE_GUIDES: PageGuide[] = [
     categoryLabel: "Menu Utama",
     icon: "fa-solid fa-cubes",
     summary:
-      "Hub terpadu berisi 22 layanan utama angkatan: KTA 3D, Pindai QR, Obrolan, Radar, Agenda Reuni, Kas Baitul Maal, Jejaring Bisnis & Karir, Photobooth, Wasiat, hingga rangkaian fitur Ibadah & Keilmuan.",
+      "Hub terpadu berisi 17 layanan inti angkatan: KTA 3D & Pindai QR, Obrolan, Radar, Agenda & Dinding Doa, Kas Baitul Maal, Bisnis & Mentoring, Photobooth, Wasiat, Panduan & Pasang Aplikasi, hingga rangkaian fitur Ibadah & Keilmuan.",
     howToUse: [
       "Pilih tab kategori di bagian atas untuk menyaring layanan sesuai kebutuhan.",
       "Gunakan kolom pencarian untuk menemukan fitur dengan cepat baik di komputer maupun ponsel.",
@@ -376,7 +376,7 @@ export const PAGE_GUIDES: PageGuide[] = [
   },
   {
     id: "multazam",
-    route: "/multazam",
+    route: "/event?tab=doa",
     title: "Dinding Doa & Hajat (Multazam)",
     subtitle: "Titip Doa Bersama & Saling Mengaminkan",
     category: "sosial",
@@ -425,7 +425,7 @@ export const PAGE_GUIDES: PageGuide[] = [
   },
   {
     id: "tarbiyah",
-    route: "/tarbiyah",
+    route: "/syndicate?tab=mentoring",
     title: "Jejaring Karir & Konsultasi",
     subtitle: "Bimbingan Profesional & Pengembangan Diri",
     category: "sosial",
@@ -555,7 +555,7 @@ export const PAGE_GUIDES: PageGuide[] = [
   },
   {
     id: "scanner",
-    route: "/scanner",
+    route: "/sovereign?scan=1",
     title: "Pemindai QR Kontak (Scanner)",
     subtitle: "Scan Cepat KTA & Profil Rekan Alumni",
     category: "eksklusif",
