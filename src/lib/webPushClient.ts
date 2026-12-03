@@ -4,20 +4,15 @@ import {
   isAndroidNativeApp,
   requestSystemNotificationPermission,
 } from "@/lib/notificationHelper";
+import { isStandalonePwa } from "@/lib/appShell";
+
+export { isStandalonePwa };
 
 export function isIosDevice(): boolean {
   if (typeof window === "undefined" || typeof navigator === "undefined") return false;
   const ua = navigator.userAgent || "";
   const isTouchMac = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
   return /iPhone|iPad|iPod/i.test(ua) || isTouchMac;
-}
-
-export function isStandalonePwa(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    Boolean((window.navigator as { standalone?: boolean }).standalone) ||
-    window.matchMedia?.("(display-mode: standalone)")?.matches === true
-  );
 }
 
 export function isIosWebSafari(): boolean {

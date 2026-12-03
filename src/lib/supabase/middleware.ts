@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { verifySignedAdminSession } from '@/lib/admin-auth'
+import { getAppEntryRedirectPath, isAppEntryServerRequest } from '@/lib/appShell'
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -34,6 +35,30 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+
+  const redirectTo = (pathname: string, clearSearch = false) => {
+    const url = request.nextUrl.clone()
+    url.pathname = pathname
+    if (clearSearch) {
+      url.search = ''
+    }
+    const redirectResponse = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie)
+    })
+    return redirectResponse
+  }
+
+  // Native Android APK & installed PWA launches on `/` skip web landing page
+  if (
+    isAppEntryServerRequest(
+      request.nextUrl.pathname,
+      request.nextUrl.searchParams,
+      request.headers.get('user-agent')
+    )
+  ) {
+    return redirectTo(getAppEntryRedirectPath(Boolean(user)), true)
+  }
 
   const isAuthRoute = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/register')
 
@@ -81,17 +106,13 @@ export async function updateSession(request: NextRequest) {
     if (request.nextUrl.pathname.startsWith('/api/')) {
        // Do not redirect API requests, let them handle it or return 401
     } else {
-       const url = request.nextUrl.clone()
-       url.pathname = '/login'
-       return NextResponse.redirect(url)
+       return redirectTo('/login')
     }
   }
 
   if (user && isAuthRoute) {
     // If logged in and accessing auth routes, redirect to beranda
-    const url = request.nextUrl.clone()
-    url.pathname = '/beranda'
-    return NextResponse.redirect(url)
+    return redirectTo('/beranda')
   }
 
   // 1. Admin API Route Protection

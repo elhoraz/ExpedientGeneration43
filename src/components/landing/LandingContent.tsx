@@ -3,8 +3,11 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import "@/app/landing.css";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { createClient } from "@/lib/supabase/client";
+import { getAppEntryRedirectPath, isAppModeClient } from "@/lib/appShell";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import TiltCard from "@/components/features/TiltCard";
@@ -37,9 +40,31 @@ function getCms(contents: any[] | undefined, key: string, defaultValue: string) 
 
 export default function LandingContent({ totalAlumni, cms = [] }: LandingContentProps) {
   const { t, locale, isRTL } = useLanguage();
+  const router = useRouter();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("beranda");
   const currentYear = new Date().getFullYear();
+
+  // Client fallback for already-pinned PWA icons / native shells without ?source=pwa:
+  // Normal web browser visitors always stay on the full landing page.
+  useEffect(() => {
+    if (!isAppModeClient()) return;
+    let active = true;
+    const routeAppShell = async () => {
+      try {
+        const supabase = createClient();
+        const { data } = await supabase.auth.getUser();
+        if (!active) return;
+        router.replace(getAppEntryRedirectPath(Boolean(data?.user)));
+      } catch {
+        if (active) router.replace("/login");
+      }
+    };
+    void routeAppShell();
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   // Manage page-landing class on body and html
   useEffect(() => {

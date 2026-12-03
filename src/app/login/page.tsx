@@ -9,6 +9,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import { useDialogEscape } from "@/hooks/useDialogEscape";
 import { executeThemeTransition } from "@/lib/theme/executeThemeTransition";
+import { isAppModeClient } from "@/lib/appShell";
 import { AuthCardSkeleton } from "@/components/ui/skeletons/SkeletonCore";
 import "./login.css";
 
@@ -23,6 +24,7 @@ function LoginContent() {
   const prismRef = useRef<HTMLDivElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAppMode, setIsAppMode] = useState(false);
   const { t } = useCms();
   const { t: tLang, locale } = useLanguage();
 
@@ -64,6 +66,7 @@ function LoginContent() {
   };
 
   useEffect(() => {
+    setIsAppMode(isAppModeClient());
     const savedTheme = (localStorage.getItem("expedient_theme") as "dark" | "light") || "dark";
     setTheme(savedTheme);
     document.documentElement.setAttribute("data-theme", savedTheme);
@@ -380,9 +383,32 @@ function LoginContent() {
             {tLang.login.no_account} <Link href="/register">{tLang.login.register_link}</Link>
           </div>
 
-          <div className="register-link return-link" style={{ marginTop: "10px", paddingTop: "15px", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
-            <Link href="/"><i className={`fa-solid ${locale === "ar" ? "fa-arrow-right" : "fa-arrow-left"}`} aria-hidden="true"></i> {tLang.login.back_home}</Link>
-            <Link href="/download" className="login-download-link" style={{ fontWeight: 600 }}><i className="fa-brands fa-android" aria-hidden="true"></i> {tLang.hero.cta_download}</Link>
+          <div
+            className="register-link return-link"
+            style={{
+              marginTop: "10px",
+              paddingTop: "15px",
+              display: "flex",
+              justifyContent: isAppMode ? "center" : "space-between",
+              flexWrap: "wrap",
+              gap: "8px",
+            }}
+          >
+            {isAppMode ? (
+              <Link href="/beranda">
+                <i className="fa-solid fa-compass" aria-hidden="true"></i>{" "}
+                {locale === "ar"
+                  ? "التصفح كزائر (المتحف والقرآن)"
+                  : locale === "en"
+                  ? "Browse as Guest (Museum & Quran)"
+                  : "Jelajahi Tanpa Login (Mode Tamu)"}
+              </Link>
+            ) : (
+              <>
+                <Link href="/"><i className={`fa-solid ${locale === "ar" ? "fa-arrow-right" : "fa-arrow-left"}`} aria-hidden="true"></i> {tLang.login.back_home}</Link>
+                <Link href="/download" className="login-download-link" style={{ fontWeight: 600 }}><i className="fa-brands fa-android" aria-hidden="true"></i> {tLang.hero.cta_download}</Link>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -120,3 +120,42 @@ describe('MOB-04: Free PWA Offline Ibadah, Web Push SW & iOS Standalone Polish',
     assert.ok(saveSrc.includes('saveMediaToGallery') && saveSrc.includes('navigator.canShare'));
   });
 });
+
+describe('MOB-05: Web Landing vs App Mode (Android APK & iOS PWA) Entry Routing', () => {
+  it('Normal web browsers visiting `/` stay on Landing Page while APK and PWA launchers route to `/login` or `/beranda`', async () => {
+    const { isAppEntryServerRequest, getAppEntryRedirectPath } = await import('../src/lib/appShell.ts');
+
+    const emptyParams = new URLSearchParams();
+    const pwaParams = new URLSearchParams('source=pwa');
+    const webUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
+    const desktopUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36';
+    const apkUa = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128.0.0.0 Mobile Safari/537.36 ExpedientNativeApp/1.2.4';
+
+    assert.equal(isAppEntryServerRequest('/', emptyParams, webUa), false, 'Mobile Safari must keep normal landing page');
+    assert.equal(isAppEntryServerRequest('/', emptyParams, desktopUa), false, 'Desktop Chrome must keep normal landing page');
+    assert.equal(isAppEntryServerRequest('/', emptyParams, apkUa), true, 'Android APK UA on `/` must trigger app entry');
+    assert.equal(isAppEntryServerRequest('/', pwaParams, webUa), true, 'PWA start_url `?source=pwa` on `/` must trigger app entry');
+
+    assert.equal(isAppEntryServerRequest('/quran', emptyParams, apkUa), false, 'Deep links inside APK must not be redirected');
+    assert.equal(isAppEntryServerRequest('/beranda', pwaParams, webUa), false, 'Non-root paths must not be intercepted');
+
+    assert.equal(getAppEntryRedirectPath(false), '/login');
+    assert.equal(getAppEntryRedirectPath(true), '/beranda');
+  });
+
+  it('Manifest start_url, middleware, LandingContent, Login, and Sidebar implement loop-free app-mode flow', () => {
+    const webmanifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'public/manifest.webmanifest'), 'utf8'));
+    const manifestJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'public/manifest.json'), 'utf8'));
+    const middlewareSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/lib/supabase/middleware.ts'), 'utf8');
+    const landingSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/landing/LandingContent.tsx'), 'utf8');
+    const loginSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/app/login/page.tsx'), 'utf8');
+    const sidebarSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/layout/Sidebar.tsx'), 'utf8');
+
+    assert.equal(webmanifest.start_url, '/?source=pwa');
+    assert.equal(manifestJson.start_url, '/?source=pwa');
+    assert.ok(middlewareSrc.includes('isAppEntryServerRequest') && middlewareSrc.includes('getAppEntryRedirectPath'));
+    assert.ok(landingSrc.includes('isAppModeClient'));
+    assert.ok(loginSrc.includes('isAppModeClient') && loginSrc.includes('href="/beranda"'));
+    assert.ok(sidebarSrc.includes('isAppModeClient') && sidebarSrc.includes('item.href === "/"'));
+  });
+});

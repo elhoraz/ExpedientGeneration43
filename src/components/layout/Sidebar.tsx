@@ -5,9 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { isAppModeClient } from "@/lib/appShell";
 
 export default function Sidebar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isAppMode, setIsAppMode] = useState(false);
   const { isLoggedIn: authLoggedIn, isAuthLoading } = useAuth();
   const isLoggedIn = isAuthLoading ? null : authLoggedIn;
   const pathname = usePathname();
@@ -34,6 +36,7 @@ export default function Sidebar() {
 
   // Initialize sidebar state on mount
   useEffect(() => {
+    setIsAppMode(isAppModeClient());
     const savedState = localStorage.getItem("expedient_sidebar");
     // Default to open if not set
     if (savedState === "closed") {
@@ -141,8 +144,10 @@ export default function Sidebar() {
           <span className="nav-label">{t.sidebar.close}</span>
         </button>
 
-        {/* Public navigation items */}
-        {publicNavItems.map((item) => (
+        {/* Public navigation items (web keeps `/` landing link; installed app starts at `/beranda`) */}
+        {publicNavItems
+          .filter((item) => !(isAppMode && item.href === "/"))
+          .map((item) => (
           <Link
             key={item.href}
             href={item.href}
