@@ -100,4 +100,13 @@ describe("AppUpdateChecker version gating & mandatory enforcement", () => {
     assert.ok(body.apkUrl.startsWith("https://"), "apkUrl must be an HTTPS URL");
     assert.ok(body.apkUrl.includes("Expedient43-v1.2.4.apk"), "apkUrl must point to v1.2.4 APK");
   });
+
+  test("AppUpdateChecker skips iOS shells so non-APK users never hit APK update walls", () => {
+    const src = fs.readFileSync(
+      path.join(ROOT_DIR, "src/components/layout/AppUpdateChecker.tsx"),
+      "utf8"
+    );
+    assert.ok(src.includes("isIosShell"), "Must guard against Capacitor/Safari iOS shells");
+    assert.ok(src.includes("!isIosShell"), "Must exclude iOS from APK update gating");
+  });
 });

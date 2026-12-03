@@ -1,0 +1,160 @@
+name: Build Android APK
+
+# Gratis via GitHub Actions (ubuntu-latest).
+# Untuk menghasilkan APK bertanda tangan resmi (signed release), tambahkan 4 GitHub Secrets:
+#   1. ANDROID_KEYSTORE_BASE64  (base64 isi file android/release-key.jks)
+#   2. ANDROID_STORE_PASSWORD
+#   3. ANDROID_KEY_ALIAS
+#   4. ANDROID_KEY_PASSWORD
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - main
+    paths:
+      - 'android/**'
+      - 'android-shell/**'
+      - 'capacitor.config.*'
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build, Verify & Package Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Dependencies & Sync Capacitor Android
+        run: |
+          npm ci --legacy-peer-deps
+          npx cap sync android
+
+      - name: Configure Release Keystore (if Secrets provided)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > android/release-key.jks
+            printf '%s\n' \
+              "storePassword=$STORE_PASS" \
+              "keyPassword=$KEY_PASS" \
+              "keyAlias=$KEY_ALIAS" \
+              "storeFile=../release-key.jks" > android/key.properties
+            echo "IS_SIGNED=true" >> "$GITHUB_ENV"
+            echo "✓ Release keystore configured for signed APK build."
+          else
+            echo "IS_SIGNED=false" >> "$GITHUB_ENV"
+            echo "⚠ Release keystore secrets not set; building unsigned release APK for verification."
+          fi
+
+      - name: Build Android Release APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Package, Verify Signature & Generate SHA-256 Checksum
+        run: |
+          VERSION_NAME=$(grep -m1 'versionName' android/app/build.gradle | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep -m1 'versionCode' android/app/build.gradle | awk '{print $2}')
+          mkdir -p dist
+
+          APK_SOURCE=""
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            APK_SOURCE="android/app/build/outputs/apk/release/app-release.apk"
+          elif [ -f android/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+            APK_SOURCE="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          else
+            echo "❌ Release APK output not found!"
+            exit 1
+          fi
+
+          if [ "$IS_SIGNED" = "true" ]; then
+            ASSET_NAME="Expedient43-v${VERSION_NAME}.apk"
+            APKSIGNER_BIN=$(find "$ANDROID_HOME/build-tools" -name "apksigner" 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -n "$APKSIGNER_BIN" ]; then
+              "$APKSIGNER_BIN" verify --print-certs "$APK_SOURCE"
+            else
+              echo "⚠ apksigner binary not found under ANDROID_HOME; skipping apksigner verify."
+            fi
+          else
+            ASSET_NAME="Expedient43-v${VERSION_NAME}-unsigned.apk"
+          fi
+
+          cp "$APK_SOURCE" "dist/${ASSET_NAME}"
+          (cd dist && sha256sum "${ASSET_NAME}" > "${ASSET_NAME}.sha256")
+
+          APK_BYTES=$(wc -c < "dist/${ASSET_NAME}")
+          APK_MB=$(awk "BEGIN {printf \"%.2f\", ${APK_BYTES}/1048576}")
+          SHA256_VAL=$(awk '{print $1}' "dist/${ASSET_NAME}.sha256")
+
+          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "ASSET_NAME=${ASSET_NAME}" >> "$GITHUB_ENV"
+          echo "APK_SHA256=${SHA256_VAL}" >> "$GITHUB_ENV"
+
+          {
+            echo "### 🤖 Android APK Build Summary"
+            echo ""
+            echo "| Metric | Value |"
+            echo "| :--- | :--- |"
+            echo "| **Version** | \`v${VERSION_NAME}\` (Build \`${VERSION_CODE}\`) |"
+            echo "| **Signed Release** | \`${IS_SIGNED}\` |"
+            echo "| **Artifact** | \`${ASSET_NAME}\` (\`${APK_MB} MB\`) |"
+            echo "| **SHA-256** | \`${SHA256_VAL}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cleanup Keystore Material from Runner
+        if: always()
+        run: |
+          rm -f android/release-key.jks android/key.properties
+
+      - name: Upload APK & SHA-256 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.IS_SIGNED == 'true' && 'Expedient43-Android-APK' || 'Expedient43-Android-APK-unsigned' }}
+          path: dist/*
+          retention-days: 30
+
+      - name: Publish Signed APK to GitHub Release (on v* tag)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && env.IS_SIGNED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" dist/* --clobber
+          else
+            gh release create "$TAG_NAME" dist/* \
+              --title "Expedient Generation 43 ${TAG_NAME} (Build ${VERSION_CODE})" \
+              --notes "Build APK resmi otomatis untuk ${TAG_NAME} (SHA-256: \`${APK_SHA256}\`)."
+          fi

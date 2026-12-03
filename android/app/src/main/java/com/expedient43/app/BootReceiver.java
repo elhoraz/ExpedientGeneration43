@@ -11,6 +11,8 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.Calendar;
+import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Native Android BootReceiver to automatically restore all 5 prayer alarms
@@ -69,8 +71,19 @@ public class BootReceiver extends BroadcastReceiver {
                     calendar.add(Calendar.DAY_OF_YEAR, 1);
                 }
 
-                String title = "🕌 Waktu Shalat " + name + " (" + timeStr + " WIB)";
-                String message = "Allahu Akbar, Allahu Akbar... Telah masuk waktu shalat " + name + " resmi Kemenag RI. Mari tunaikan shalat tepat waktu.";
+                String savedTitle = prayer.optString("title", "");
+                String savedMessage = prayer.optString("message", "");
+                String tzLabel = TimeZone.getDefault().getDisplayName(false, TimeZone.SHORT, Locale.getDefault());
+                if (tzLabel == null || tzLabel.trim().isEmpty()) {
+                    tzLabel = "Local";
+                }
+
+                String title = (savedTitle != null && !savedTitle.trim().isEmpty())
+                    ? savedTitle
+                    : "🕌 Waktu Shalat " + name + " (" + timeStr + " " + tzLabel + ")";
+                String message = (savedMessage != null && !savedMessage.trim().isEmpty())
+                    ? savedMessage
+                    : "Allahu Akbar, Allahu Akbar... Telah masuk waktu shalat " + name + ". Mari tunaikan shalat tepat waktu.";
 
                 Intent alarmIntent = new Intent(context, PrayerAlarmReceiver.class);
                 alarmIntent.putExtra("title", title);

@@ -23,13 +23,25 @@ export default function AppUpdateChecker() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const isApk =
-      isAndroidNativeApp() ||
-      Boolean((window as any).ExpedientNativeBridge) ||
-      Boolean((window as any).Capacitor?.isNativePlatform?.()) ||
-      /wv|Capacitor|Expedient/i.test(navigator.userAgent);
+    const isIosShell =
+      isIosNativeApp() ||
+      (!isAndroidNativeApp() && /iPhone|iPad|iPod/i.test(navigator.userAgent));
 
-    // Only prompt native app shells with an out-of-date build; never interrupt web visitors with an update wall.
+    const hasCapAndroid =
+      Boolean((window as any).Capacitor?.isNativePlatform?.()) &&
+      String((window as any).Capacitor?.getPlatform?.() || "").toLowerCase() === "android";
+
+    const isAndroidWebView =
+      /wv|ExpedientNativeApp/i.test(navigator.userAgent) && /Android/i.test(navigator.userAgent);
+
+    const isApk =
+      !isIosShell &&
+      (isAndroidNativeApp() ||
+        Boolean((window as any).ExpedientNativeBridge) ||
+        hasCapAndroid ||
+        isAndroidWebView);
+
+    // Only prompt native Android APK shells with an out-of-date build; never lock iOS or web visitors behind an APK update wall.
     if (!isApk) return;
 
     setIsNativeApp(true);

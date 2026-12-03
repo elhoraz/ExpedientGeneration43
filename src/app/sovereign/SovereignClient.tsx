@@ -7,6 +7,7 @@ import { getAvatarUrl } from "@/lib/avatar";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import { executeThemeTransition } from "@/lib/theme/executeThemeTransition";
+import { saveGeneratedImage } from "@/lib/saveMediaFile";
 import {
   type CardIdentityData,
   type CardThemeMode,
@@ -60,6 +61,7 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
   const [copiedId, setCopiedId] = useState(false);
   const [shareState, setShareState] = useState<"idle" | "sharing" | "shared">("idle");
   const [isExporting, setIsExporting] = useState(false);
+  const [exportPreviewUrl, setExportPreviewUrl] = useState<string | null>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0, glareX: 50, glareY: 50 });
   const [isLoading, setIsLoading] = useState(true);
   const [originUrl, setOriginUrl] = useState(DEFAULT_ORIGIN);
@@ -451,10 +453,15 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
         1690
       );
 
-      const link = document.createElement("a");
-      link.download = `kta-expedient43-${nomorId}.png`;
-      link.href = compCanvas.toDataURL("image/png");
-      link.click();
+      const dataUrl = compCanvas.toDataURL("image/png");
+      const method = await saveGeneratedImage({
+        dataUrl,
+        filename: `kta-expedient43-${nomorId}.png`,
+        title: `Kartu Alumni · ${user.nama_lengkap}`,
+      });
+      if (method === "preview") {
+        setExportPreviewUrl(dataUrl);
+      }
     } catch (err) {
       console.error("Gagal mengekspor KTA PNG:", err);
     } finally {
@@ -1289,6 +1296,47 @@ export default function SovereignClient({ user }: { user: SovereignUser }) {
             }
           }}
         />
+      )}
+
+      {/* iOS Standalone Preview Fallback Sheet for PNG Save */}
+      {exportPreviewUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="sovereign-modal-backdrop"
+          onClick={() => setExportPreviewUrl(null)}
+        >
+          <div
+            className="sovereign-modal-card"
+            style={{ maxWidth: 440 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="sovereign-modal-title">
+              {locale === "ar" ? "حفظ صورة البطاقة" : locale === "en" ? "Save ID Card Image" : "Simpan Gambar KTA"}
+            </h3>
+            <p className="sovereign-modal-sub">
+              {locale === "ar"
+                ? "اضغط مطولاً على الصورة واختر «حفظ في الصور»."
+                : locale === "en"
+                ? "Press and hold the image below, then choose Save to Photos."
+                : "Tekan & tahan gambar di bawah lalu pilih Simpan ke Foto."}
+            </p>
+            <img
+              src={exportPreviewUrl}
+              alt="KTA Expedient 43"
+              style={{ width: "100%", height: "auto", borderRadius: 12, marginTop: 10 }}
+            />
+            <div className="sovereign-modal-actions" style={{ marginTop: 14 }}>
+              <button
+                type="button"
+                onClick={() => setExportPreviewUrl(null)}
+                className="sovereign-modal-close"
+              >
+                {locale === "ar" ? "إغلاق" : locale === "en" ? "Close" : "Tutup"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

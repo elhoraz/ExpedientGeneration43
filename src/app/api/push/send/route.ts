@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import webpush from "web-push";
+import { sendFcmNotification } from "@/lib/fcmServer";
 
 export const dynamic = "force-dynamic";
  
@@ -66,28 +67,56 @@ export async function POST(req: Request) {
       url: url || "/",
     });
 
-    const sendPromises = subscriptions.map((sub) => {
+    let sentCount = 0;
+    const sendPromises = subscriptions.map(async (sub) => {
+      // 1. Native Android Firebase Cloud Messaging (FCM)
+      if (typeof sub.endpoint === "string" && sub.endpoint.startsWith("fcm:")) {
+        const fcmToken = sub.endpoint.slice(4);
+        const ok = await sendFcmNotification({
+          token: fcmToken,
+          title,
+          body: message,
+          data: {
+            url: url || "/beranda",
+            type: "broadcast",
+          },
+          isCall: false,
+        });
+        if (ok) sentCount++;
+        return;
+      }
+
+      // 2. Standard Web Push (Chrome / Android PWA / iOS Safari PWA 16.4+)
+      const p256dh = sub.p256dh_key || sub.p256dh;
+      const auth = sub.auth_key || sub.auth;
+      if (!sub.endpoint || !p256dh || !auth) return;
+
       const pushSubscription = {
         endpoint: sub.endpoint,
         keys: {
-          p256dh: sub.p256dh_key,
-          auth: sub.auth_key
-        }
+          p256dh,
+          auth,
+        },
       };
 
-      return webpush.sendNotification(pushSubscription, payload).catch(async (e) => {
-        if (e.statusCode === 404 || e.statusCode === 410) {
-          // Berarti subscription sudah expired/dicabut dari sisi client, hapus dari database
-          await adminSupabase.from("push_subscriptions").delete().eq("id", sub.id);
-        } else {
-          console.error("Failed to send push notification:", e);
-        }
-      });
+      return webpush
+        .sendNotification(pushSubscription, payload)
+        .then(() => {
+          sentCount++;
+        })
+        .catch(async (e) => {
+          if (e.statusCode === 404 || e.statusCode === 410) {
+            // Berarti subscription sudah expired/dicabut dari sisi client, hapus dari database
+            await adminSupabase.from("push_subscriptions").delete().eq("id", sub.id);
+          } else {
+            console.error("Failed to send push notification:", e);
+          }
+        });
     });
 
-    await Promise.all(sendPromises);
+    await Promise.allSettled(sendPromises);
 
-    return NextResponse.json({ success: true, count: subscriptions.length });
+    return NextResponse.json({ success: true, count: subscriptions.length, sent: sentCount });
 
   } catch (err: any) {
     console.error("Push send error:", err);

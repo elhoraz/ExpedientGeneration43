@@ -128,11 +128,15 @@ export async function POST(req: Request) {
               }
 
               // 2. Standard Web Push
+              const p256dh = sub.p256dh_key || sub.p256dh;
+              const auth = sub.auth_key || sub.auth;
+              if (!p256dh || !auth) return;
+
               try {
                 await webpush.sendNotification(
                   {
                     endpoint: sub.endpoint,
-                    keys: { p256dh: sub.p256dh, auth: sub.auth },
+                    keys: { p256dh, auth },
                   },
                   payload
                 );

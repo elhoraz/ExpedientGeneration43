@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import LoadingScreen from "./LoadingScreen";
 import AppUpdateChecker from "./AppUpdateChecker";
 import AppNotificationManager from "./AppNotificationManager";
+import IosPwaPrompt from "./IosPwaPrompt";
 import DynamicPageTranslator from "@/components/i18n/DynamicPageTranslator";
 import CommandPalette from "@/components/layout/CommandPalette";
 import { ToastProvider } from "./AegisToast";
@@ -383,6 +384,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         {!isPublicMicrosite && <LoadingScreen />}
         {!isPublicMicrosite && <AppUpdateChecker />}
         {!isPublicMicrosite && <AppNotificationManager />}
+        {!isPublicMicrosite && <IosPwaPrompt />}
         <DynamicPageTranslator />
         {children}
         {!isPublicMicrosite && <CommandPalette />}

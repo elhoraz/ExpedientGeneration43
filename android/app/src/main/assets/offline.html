@@ -67,6 +67,10 @@
     <h1>Koneksi Internet Terputus</h1>
     <p>Pastikan paket data atau Wi-Fi aktif, lalu ketuk tombol di bawah untuk memuat ulang portal alumni.</p>
     <button type="button" id="btnRetry">Coba Muat Ulang</button>
+    <div style="margin-top:18px;padding-top:16px;border-top:1px solid rgba(212,175,55,0.2);">
+      <p style="margin-bottom:10px;font-size:12px;color:#cbd5e1;">Tasbih Offline: <strong id="tasbihCount" style="color:#f3e5ab;">0/33</strong> · Total: <span id="tasbihTotal">0</span></p>
+      <button type="button" id="btnTasbih" style="background:rgba(212,175,55,0.14);color:#f3e5ab;border:1px solid rgba(212,175,55,0.45);">Dzikir +1</button>
+    </div>
   </div>
   <script>
     function getRetryUrl() {
@@ -83,6 +87,27 @@
     }
     document.getElementById('btnRetry').addEventListener('click', retryConnect);
     window.addEventListener('online', retryConnect);
+
+    (function initOfflineTasbih() {
+      var KEY = 'expedient_tasbih_total';
+      var sessionCount = 0;
+      var totalCount = 0;
+      try { totalCount = parseInt(localStorage.getItem(KEY) || '0', 10) || 0; } catch (e) {}
+      var countEl = document.getElementById('tasbihCount');
+      var totalEl = document.getElementById('tasbihTotal');
+      function syncUi() {
+        countEl.textContent = sessionCount + '/33';
+        totalEl.textContent = String(totalCount);
+      }
+      syncUi();
+      document.getElementById('btnTasbih').addEventListener('click', function () {
+        sessionCount = (sessionCount % 33) + 1;
+        totalCount += 1;
+        try { localStorage.setItem(KEY, String(totalCount)); } catch (e) {}
+        if (navigator.vibrate) navigator.vibrate(sessionCount === 33 ? [35, 30, 35] : 15);
+        syncUi();
+      });
+    })();
   </script>
 </body>
 </html>

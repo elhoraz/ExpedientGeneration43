@@ -4,6 +4,13 @@ import withPWAInit from "@ducanh2912/next-pwa";
 const withPWA = withPWAInit({
   dest: "public",
   disable: process.env.NODE_ENV === "development",
+  customWorkerSrc: "worker",
+  cacheOnFrontEndNav: true,
+  aggressiveFrontEndNavCaching: true,
+  extendDefaultRuntimeCaching: true,
+  fallbacks: {
+    document: "/offline",
+  },
   publicExcludes: [
     "!noprecache/**/*",
     "!index.html",
@@ -16,6 +23,54 @@ const withPWA = withPWAInit({
     "!uploads/**/*",
     "!**/*.map",
   ],
+  workboxOptions: {
+    runtimeCaching: [
+      {
+        urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) =>
+          sameOrigin &&
+          /^\/(quran|matsurat|asmaul-husna|mahfuzhat|kiblat|sirah|offline|fitur)(\/|$)/i.test(
+            url.pathname
+          ),
+        handler: "StaleWhileRevalidate",
+        options: {
+          cacheName: "expedient-ibadah-pages",
+          expiration: {
+            maxEntries: 32,
+            maxAgeSeconds: 30 * 24 * 60 * 60,
+          },
+        },
+      },
+      {
+        urlPattern: /^https:\/\/(api\.quran\.com|api\.myquran\.com)\//i,
+        handler: "StaleWhileRevalidate",
+        options: {
+          cacheName: "expedient-ibadah-apis",
+          expiration: {
+            maxEntries: 120,
+            maxAgeSeconds: 14 * 24 * 60 * 60,
+          },
+          cacheableResponse: {
+            statuses: [0, 200],
+          },
+        },
+      },
+      {
+        urlPattern: /^https:\/\/(audio\.qurancdn\.com|everyayah\.com)\//i,
+        handler: "CacheFirst",
+        options: {
+          cacheName: "expedient-ibadah-audio",
+          expiration: {
+            maxEntries: 64,
+            maxAgeSeconds: 30 * 24 * 60 * 60,
+          },
+          cacheableResponse: {
+            statuses: [0, 200],
+          },
+          rangeRequests: true,
+        },
+      },
+    ],
+  },
 });
 
 const nextConfig: NextConfig = {

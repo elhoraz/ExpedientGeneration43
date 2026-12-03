@@ -24,6 +24,7 @@ export default function AppNotificationManager() {
   const localeRef = useRef(locale);
   const userIdRef = useRef<string | null>(userId);
   const lastNativeSyncKeyRef = useRef<string>("");
+  const latestNativeTokenRef = useRef<string>("");
   const initRef = useRef(false);
 
   useEffect(() => {
@@ -95,14 +96,6 @@ export default function AppNotificationManager() {
 
         const activeLocale = localeRef.current;
 
-        const prayerList: Array<{ name: string; label: string; time: string }> = [
-          { name: "Subuh", label: activeLocale === "ar" ? "الفجر" : activeLocale === "en" ? "Fajr" : "Subuh", time: schedule.subuh },
-          { name: "Dzuhur", label: activeLocale === "ar" ? "الظهر" : activeLocale === "en" ? "Dhuhr" : "Dzuhur", time: schedule.dzuhur },
-          { name: "Ashar", label: activeLocale === "ar" ? "العصر" : activeLocale === "en" ? "Asr" : "Ashar", time: schedule.ashar },
-          { name: "Maghrib", label: activeLocale === "ar" ? "المغرب" : activeLocale === "en" ? "Maghrib" : "Maghrib", time: schedule.maghrib },
-          { name: "Isya", label: activeLocale === "ar" ? "العشاء" : activeLocale === "en" ? "Isha" : "Isya", time: schedule.isya },
-        ];
-
         const formatPrayerTitle = (label: string, time: string) =>
           activeLocale === "ar"
             ? `حان وقت صلاة ${label} (${time})`
@@ -116,6 +109,18 @@ export default function AppNotificationManager() {
             : activeLocale === "en"
             ? `It is now time for ${label} prayer in your local area.`
             : `Telah masuk waktu shalat ${label} sesuai jadwal wilayah Anda.`;
+
+        const prayerList: Array<{ name: string; label: string; time: string; title: string; message: string }> = [
+          { name: "Subuh", label: activeLocale === "ar" ? "الفجر" : activeLocale === "en" ? "Fajr" : "Subuh", time: schedule.subuh, title: "", message: "" },
+          { name: "Dzuhur", label: activeLocale === "ar" ? "الظهر" : activeLocale === "en" ? "Dhuhr" : "Dzuhur", time: schedule.dzuhur, title: "", message: "" },
+          { name: "Ashar", label: activeLocale === "ar" ? "العصر" : activeLocale === "en" ? "Asr" : "Ashar", time: schedule.ashar, title: "", message: "" },
+          { name: "Maghrib", label: activeLocale === "ar" ? "المغرب" : activeLocale === "en" ? "Maghrib" : "Maghrib", time: schedule.maghrib, title: "", message: "" },
+          { name: "Isya", label: activeLocale === "ar" ? "العشاء" : activeLocale === "en" ? "Isha" : "Isya", time: schedule.isya, title: "", message: "" },
+        ].map((item) => ({
+          ...item,
+          title: formatPrayerTitle(item.label, item.time),
+          message: formatPrayerBody(item.label),
+        }));
 
         // Register native Android alarms ONCE per day / schedule change instead of every 30s poll
         const nativeSyncSignature = `${dateStr}|${cityId}|${activeLocale}|${prayerList.map((p) => p.time).join(",")}`;
@@ -133,8 +138,8 @@ export default function AppNotificationManager() {
                   prayer.name,
                   pHours,
                   pMins,
-                  formatPrayerTitle(prayer.label, prayer.time),
-                  formatPrayerBody(prayer.label)
+                  prayer.title,
+                  prayer.message
                 );
               }
             } catch (bridgeErr) {
@@ -146,8 +151,8 @@ export default function AppNotificationManager() {
                 const [pHours, pMins] = prayer.time.split(":").map(Number);
                 return {
                   id: 7000 + idx,
-                  title: formatPrayerTitle(prayer.label, prayer.time),
-                  body: formatPrayerBody(prayer.label),
+                  title: prayer.title,
+                  body: prayer.message,
                   schedule: {
                     on: { hour: pHours, minute: pMins },
                     allowWhileIdle: true,
@@ -353,15 +358,26 @@ export default function AppNotificationManager() {
     window.addEventListener("expedient_test_adzan_alarm", handleDefaultTestAdzan);
     window.addEventListener("expedient_location_updated", checkPrayerSchedule);
 
-    // 6. Automatic Native Android FCM Device Token Registration with User Binding
-    const syncNativeFcmToken = async () => {
+    // 6. Automatic Native FCM/APNs Device Token Registration with User Binding
+    const syncNativeFcmToken = async (overrideToken?: string) => {
       try {
-        let token = "";
-        if ((window as any).ExpedientNativeBridge?.getFcmToken) {
-          token = (window as any).ExpedientNativeBridge.getFcmToken();
+        let token = typeof overrideToken === "string" ? overrideToken.trim() : "";
+        if (!token && (window as any).ExpedientNativeBridge?.getFcmToken) {
+          token = String((window as any).ExpedientNativeBridge.getFcmToken() || "").trim();
+        }
+        if (!token && latestNativeTokenRef.current) {
+          token = latestNativeTokenRef.current;
         }
 
-        if (!token || token.trim().length < 10) return;
+        if (!token || token.length < 10) return;
+
+        latestNativeTokenRef.current = token;
+
+        // Avoid registering raw iOS APNs device tokens under "fcm:" prefix unless Android FCM bridge is active
+        // (iOS Web Push uses /api/push/subscribe via Service Worker VAPID endpoint instead).
+        if (isIosNativeApp() && !isAndroidNativeApp()) {
+          return;
+        }
 
         const currentUserId = userIdRef.current;
         if (!currentUserId) {
@@ -408,14 +424,16 @@ export default function AppNotificationManager() {
     const handleFcmTokenEvent = (e: any) => {
       const newToken = e?.detail?.token;
       if (newToken) {
-        syncNativeFcmToken();
+        void syncNativeFcmToken(String(newToken));
       }
     };
-    const handleSyncFcmInternal = () => syncNativeFcmToken();
+    const handleSyncFcmInternal = () => {
+      void syncNativeFcmToken();
+    };
     window.addEventListener("expedient_fcm_token", handleFcmTokenEvent);
     window.addEventListener("expedient_sync_fcm_internal", handleSyncFcmInternal);
-    (window as any).onExpedientFcmToken = () => {
-      syncNativeFcmToken();
+    (window as any).onExpedientFcmToken = (incomingToken?: string) => {
+      void syncNativeFcmToken(incomingToken);
     };
 
     return () => {

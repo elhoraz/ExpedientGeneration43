@@ -78,7 +78,7 @@ export const metadata: Metadata = {
     "Santri Ponorogo",
     "Angkatan 43",
   ],
-  manifest: "/manifest.json",
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: [
       { url: "/icon-48.png", sizes: "48x48", type: "image/png" },

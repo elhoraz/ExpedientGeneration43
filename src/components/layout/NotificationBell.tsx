@@ -5,11 +5,11 @@ import { createBrowserClient } from "@supabase/ssr";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
-  requestSystemNotificationPermission,
   isAndroidNativeApp,
   hasSystemNotificationPermission,
   sendSystemNotification,
 } from "@/lib/notificationHelper";
+import { subscribeBrowserToWebPush } from "@/lib/webPushClient";
 import "./notifications.css";
 
 type Notification = {
@@ -60,30 +60,8 @@ export default function NotificationBell({ userId }: { userId: string }) {
 
   const enablePush = async () => {
     try {
-      const permission = await requestSystemNotificationPermission();
+      const permission = await subscribeBrowserToWebPush();
       setPushStatus(permission);
-
-      if (permission === "granted" && typeof window !== "undefined" && "serviceWorker" in navigator) {
-        const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-        if (vapidKey) {
-          const reg = await navigator.serviceWorker.ready;
-          const padding = "=".repeat((4 - (vapidKey.length % 4)) % 4);
-          const base64 = (vapidKey + padding).replace(/-/g, "+").replace(/_/g, "/");
-          const rawData = window.atob(base64);
-          const outputArray = new Uint8Array(rawData.length);
-          for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
-
-          const sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: outputArray,
-          });
-          await fetch("/api/push/subscribe", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(sub),
-          });
-        }
-      }
     } catch (err) {
       console.error("Enable push error:", err);
     }
@@ -126,6 +104,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
   
   const dropdownRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const chimeCtxRef = useRef<AudioContext | null>(null);
 
   const supabase = useMemo(
     () =>
@@ -195,9 +174,17 @@ export default function NotificationBell({ userId }: { userId: string }) {
     const playNotificationChime = () => {
       try {
         if (typeof window === "undefined") return;
-        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        const AudioContextClass =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!AudioContextClass) return;
-        const ctx = new AudioContextClass();
+        if (!chimeCtxRef.current || chimeCtxRef.current.state === "closed") {
+          chimeCtxRef.current = new AudioContextClass();
+        }
+        const ctx = chimeCtxRef.current;
+        if (ctx.state === "suspended") {
+          void ctx.resume().catch(() => {});
+        }
         const now = ctx.currentTime;
 
         const osc1 = ctx.createOscillator();

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useConfirm } from "@/components/layout/AegisConfirm";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useDialogEscape } from "@/hooks/useDialogEscape";
+import { saveGeneratedImage } from "@/lib/saveMediaFile";
 import "./event.css";
 
 interface EventItem {
@@ -162,12 +163,20 @@ export default function EventClient({
         useCORS: true,
       });
       const dataUrl = canvas.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.download = `Pass_Expedient43_${selectedPassEvent?.id || "event"}.png`;
-      link.href = dataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const method = await saveGeneratedImage({
+        dataUrl,
+        filename: `Pass_Expedient43_${selectedPassEvent?.id || "event"}.png`,
+        title: selectedPassEvent?.title || "Pass Acara Expedient 43",
+      });
+      if (method === "preview") {
+        showToast(
+          locale === "ar"
+            ? "اضغط مطولاً على التذكرة للحفظ في الصور."
+            : locale === "en"
+            ? "Press & hold the ticket image or use Share to save to Photos."
+            : "Tekan & tahan gambar tiket atau gunakan Share untuk simpan ke Foto."
+        );
+      }
       setWalletStatus("saved");
       setTimeout(() => setWalletStatus("idle"), 2500);
     } catch (err) {

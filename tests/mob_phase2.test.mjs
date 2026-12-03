@@ -1,5 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
 
 describe('MOB-01: Account Deletion Validation Logic', () => {
   function validateAccountDeletionPayload(body) {
@@ -85,5 +92,31 @@ describe('MOB-03: Capacitor 6+ Android Configuration', () => {
     assert.equal(config.server?.androidScheme, 'https');
     assert.ok(config.plugins?.Keyboard);
     assert.ok(config.plugins?.StatusBar);
+  });
+});
+
+describe('MOB-04: Free PWA Offline Ibadah, Web Push SW & iOS Standalone Polish', () => {
+  it('Custom Service Worker handles push & notificationclick events for Web/iOS PWA', () => {
+    const swWorkerPath = path.join(ROOT_DIR, 'worker/index.js');
+    assert.ok(fs.existsSync(swWorkerPath), 'worker/index.js must exist');
+    const workerSrc = fs.readFileSync(swWorkerPath, 'utf8');
+    assert.ok(workerSrc.includes('addEventListener("push"'), 'Must handle incoming push events');
+    assert.ok(workerSrc.includes('addEventListener("notificationclick"'), 'Must handle notification clicks cleanly');
+    assert.ok(workerSrc.includes('showNotification'), 'Must render system push notification');
+  });
+
+  it('next.config.ts enables offline document fallback and runtime ibadah caching', () => {
+    const nextCfg = fs.readFileSync(path.join(ROOT_DIR, 'next.config.ts'), 'utf8');
+    assert.ok(nextCfg.includes('customWorkerSrc: "worker"'), 'Must inject worker/index.js into SW');
+    assert.ok(nextCfg.includes('document: "/offline"'), 'Must configure /offline document fallback');
+    assert.ok(nextCfg.includes('expedient-ibadah-pages'), 'Must cache core ibadah pages for offline use');
+  });
+
+  it('iOS PWA prompt & cross-platform saveMediaFile helper exist cleanly', () => {
+    const promptSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/layout/IosPwaPrompt.tsx'), 'utf8');
+    const saveSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/lib/saveMediaFile.ts'), 'utf8');
+    assert.ok(promptSrc.includes('isIosWebSafari') && promptSrc.includes('isIosStandalonePwa'));
+    assert.ok(promptSrc.includes('subscribeBrowserToWebPush'));
+    assert.ok(saveSrc.includes('saveMediaToGallery') && saveSrc.includes('navigator.canShare'));
   });
 });
